@@ -1,0 +1,3823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Polish Pass — Solo Filmmaker Script Studio</title>
+<meta name="description" content="A calm, offline-first script studio for solo filmmakers: write, scan paper pages, polish prose, test hooks, consult a pre-written crew, build a shoot-ready shot list, and rehearse with live mic feedback and rule-based performance cues.">
+<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<style>
+/* ==========================================================================
+   1. DESIGN TOKENS — 6 Named Colours (Stock, Page, Ink, Graphite, Slate, Marker)
+   ========================================================================== */
+:root {
+  --stock: #F4EFE6;          /* Warm archival paper backdrop */
+  --page: #FFFDF8;           /* Clean script sheet & card surface */
+  --ink: #1F1B16;            /* Typewriter carbon primary text */
+  --graphite: #61584D;       /* Pencil notes & muted labels */
+  --slate: #DDD4C5;          /* Borders, rules & hairlines */
+  --marker: #C1442E;         /* Director's grease pencil primary accent */
+  --marker-hover: #A63623;
+  --marker-ink: #FFFDF8;
+  --marker-soft: rgba(193, 68, 46, 0.11);
+
+  /* Accessible highlight colours (always paired with distinct underline styles) */
+  --filler-bg: rgba(232, 181, 48, 0.34);
+  --filler-line: #8C6300;
+  --repeat-bg: rgba(45, 168, 146, 0.25);
+  --repeat-line: #176B5C;
+  --weak-bg: rgba(235, 125, 64, 0.25);
+  --weak-line: #9D4211;
+  --passive-bg: rgba(124, 98, 198, 0.22);
+  --passive-line: #4C368F;
+  --long-line: #C1442E;
+
+  --ok: #1B6E4B;
+  --ok-soft: rgba(27, 110, 75, 0.12);
+  --warn: #A16207;
+  --warn-soft: rgba(161, 98, 7, 0.14);
+
+  /* Typography */
+  --font-serif: "Newsreader", Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --font-sans: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Geometry & Motion */
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --shadow-sm: 0 1px 2px rgba(31, 27, 22, 0.05), 0 4px 12px rgba(31, 27, 22, 0.04);
+  --shadow-lg: 0 14px 40px rgba(31, 27, 22, 0.16);
+  --rail-w: 196px;
+  --nav-h: 68px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --grain-opacity: 0.03;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --stock: #141311;
+    --page: #1E1C19;
+    --ink: #F2ECE1;
+    --graphite: #ABA090;
+    --slate: #332F29;
+    --marker: #E86F58;
+    --marker-hover: #F28570;
+    --marker-ink: #141311;
+    --marker-soft: rgba(232, 111, 88, 0.16);
+
+    --filler-bg: rgba(235, 189, 64, 0.26);
+    --filler-line: #F0C454;
+    --repeat-bg: rgba(74, 200, 178, 0.22);
+    --repeat-line: #6CD8C5;
+    --weak-bg: rgba(242, 146, 84, 0.24);
+    --weak-line: #F6A673;
+    --passive-bg: rgba(160, 140, 232, 0.25);
+    --passive-line: #C2B2F5;
+    --long-line: #F07B66;
+
+    --ok: #5CC393;
+    --ok-soft: rgba(92, 195, 147, 0.16);
+    --warn: #EAB348;
+    --warn-soft: rgba(234, 179, 72, 0.16);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 18px rgba(0, 0, 0, 0.24);
+    --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.56);
+    --grain-opacity: 0.04;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --stock: #141311;
+  --page: #1E1C19;
+  --ink: #F2ECE1;
+  --graphite: #ABA090;
+  --slate: #332F29;
+  --marker: #E86F58;
+  --marker-hover: #F28570;
+  --marker-ink: #141311;
+  --marker-soft: rgba(232, 111, 88, 0.16);
+
+  --filler-bg: rgba(235, 189, 64, 0.26);
+  --filler-line: #F0C454;
+  --repeat-bg: rgba(74, 200, 178, 0.22);
+  --repeat-line: #6CD8C5;
+  --weak-bg: rgba(242, 146, 84, 0.24);
+  --weak-line: #F6A673;
+  --passive-bg: rgba(160, 140, 232, 0.25);
+  --passive-line: #C2B2F5;
+  --long-line: #F07B66;
+
+  --ok: #5CC393;
+  --ok-soft: rgba(92, 195, 147, 0.16);
+  --warn: #EAB348;
+  --warn-soft: rgba(234, 179, 72, 0.16);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 18px rgba(0, 0, 0, 0.24);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.56);
+  --grain-opacity: 0.04;
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   2. RESET, BASE & FILM GRAIN
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html {
+  background: var(--stock);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 72px;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--stock);
+  color: var(--ink);
+  font: 400 16px/1.55 var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Ultra-subtle film grain overlay for tactile warmth */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--marker);
+  outline-offset: 2px;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   3. APP SHELL — Mobile Bottom Nav / Desktop Slim Left Rail
+   ========================================================================== */
+.app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Clapperboard mark */
+.clap-mark {
+  width: 30px;
+  height: 24px;
+  border-radius: 5px;
+  border: 1.5px solid var(--ink);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  background: var(--page);
+}
+.clap-mark .clap-top {
+  height: 9px;
+  border-bottom: 1.5px solid var(--ink);
+  background: repeating-linear-gradient(
+    -52deg,
+    var(--ink) 0 5px,
+    var(--page) 5px 10px
+  );
+}
+.clap-mark .clap-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.clap-mark .clap-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--marker);
+}
+
+/* Mobile top bar */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px;
+  background: var(--stock);
+  border-bottom: 1px solid var(--slate);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--ink);
+  min-width: 0;
+}
+.brand-name {
+  font: 600 18px/1.1 var(--font-serif);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+@media (min-width: 420px) {
+  .topbar { padding-left: 16px; padding-right: 16px; }
+  .brand-name { font-size: 20px; }
+}
+.topbar-spacer { flex: 1; }
+.topbar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.mob-reh-label { display: none; }
+@media (min-width: 410px) {
+  .mob-reh-label { display: inline; }
+}
+
+/* Navigation (bottom bar on phone, left rail on desktop) */
+.rail {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  background: var(--page);
+  border-top: 1px solid var(--slate);
+  padding: 6px 8px calc(env(safe-area-inset-bottom, 0px) + 6px);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  box-shadow: 0 -4px 18px rgba(31, 27, 22, 0.06);
+}
+.rail-brand, .rail-utils { display: none; }
+
+.nav-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 52px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--graphite);
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 140ms var(--ease), color 140ms var(--ease), transform 120ms var(--ease);
+}
+.nav-btn svg { width: 22px; height: 22px; flex-shrink: 0; }
+.nav-btn:hover { background: var(--stock); color: var(--ink); }
+.nav-btn:active { transform: scale(0.96); }
+.nav-btn[aria-current="page"] {
+  background: var(--ink);
+  color: var(--page);
+}
+.nav-btn[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--marker);
+  display: none;
+}
+
+/* Main workspace */
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 18px 16px calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 36px);
+}
+
+/* Desktop left rail layout */
+@media (min-width: 820px) {
+  .topbar { display: none; }
+  .app { flex-direction: row; }
+  .rail {
+    position: sticky;
+    top: 0;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    height: 100dvh;
+    width: var(--rail-w);
+    flex-shrink: 0;
+    border-top: 0;
+    border-right: 1px solid var(--slate);
+    box-shadow: none;
+    padding: 22px 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: var(--page);
+  }
+  .rail-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 8px 18px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid var(--slate);
+  }
+  .rail-brand .brand-sub {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--graphite);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .nav-btn {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 46px;
+    padding: 10px 14px;
+    font-size: 15px;
+    border-radius: var(--radius-sm);
+  }
+  .nav-btn[aria-current="page"]::after {
+    display: block;
+    right: 12px;
+    bottom: auto;
+    width: 6px;
+    height: 6px;
+  }
+  .rail-utils {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--slate);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .main {
+    padding: 32px 36px 56px;
+    max-width: 860px;
+  }
+}
+
+/* ==========================================================================
+   4. BUTTONS, CHIPS & COMMON UI ELEMENTS
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--slate);
+  background: var(--page);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease), color 140ms var(--ease);
+}
+.btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+.btn:hover { border-color: var(--ink); background: var(--stock); }
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.btn-primary {
+  background: var(--marker);
+  border-color: var(--marker);
+  color: var(--marker-ink);
+  min-height: 50px;
+  padding: 12px 22px;
+  font-size: 16px;
+  border-radius: var(--radius);
+  box-shadow: 0 2px 8px rgba(193, 68, 46, 0.22);
+}
+.btn-primary:hover { background: var(--marker-hover); border-color: var(--marker-hover); }
+
+.btn-ink {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--page);
+}
+.btn-ink:hover { opacity: 0.9; background: var(--ink); color: var(--page); }
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--graphite);
+}
+.btn-ghost:hover { background: var(--stock); color: var(--ink); border-color: transparent; }
+
+.btn-danger {
+  color: var(--marker);
+  border-color: var(--marker);
+  background: var(--marker-soft);
+}
+.btn-danger:hover { background: var(--marker); color: var(--marker-ink); }
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--slate);
+  background: var(--page);
+  color: var(--ink);
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+}
+.icon-btn:hover { border-color: var(--ink); background: var(--stock); }
+.icon-btn:active { transform: scale(0.95); }
+.icon-btn svg { width: 20px; height: 20px; }
+
+.pill-btn {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--slate);
+  background: var(--page);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), transform 120ms var(--ease);
+}
+.pill-btn:hover { border-color: var(--ink); }
+.pill-btn:active { transform: scale(0.97); }
+.pill-btn[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--page);
+}
+
+/* Primary action row on each screen */
+.primary-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 14px;
+}
+.primary-row .btn-primary { flex: 1 1 220px; }
+
+/* View header & Slate status pill */
+.view-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.view-title {
+  font: 600 clamp(28px, 4.5vw, 36px)/1.12 var(--font-serif);
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+.view-lead {
+  color: var(--graphite);
+  font-size: 15px;
+  margin: 4px 0 0;
+}
+.slate-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--slate);
+  background: var(--page);
+  color: var(--graphite);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.slate-pill .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--marker);
+  flex-shrink: 0;
+}
+
+/* Honesty note */
+.honest-note {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--graphite);
+  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+.honest-note svg { width: 15px; height: 15px; flex-shrink: 0; margin-top: 2px; opacity: 0.85; }
+
+/* ==========================================================================
+   5. CARDS, SCRIPT SHEET & EXPANDABLES
+   ========================================================================== */
+.view {
+  animation: viewIn 180ms var(--ease);
+}
+@keyframes viewIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.card {
+  background: var(--page);
+  border: 1px solid var(--slate);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 18px;
+}
+.card + .card { margin-top: 14px; }
+
+/* Script sheet with optional screenplay margin line on desktop */
+.script-sheet {
+  position: relative;
+  background: var(--page);
+  border: 1px solid var(--slate);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+.script-sheet.drop-active {
+  border-color: var(--marker);
+  border-style: dashed;
+  box-shadow: 0 0 0 4px var(--marker-soft);
+}
+.sheet-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--slate);
+  background: var(--stock);
+}
+.sheet-tools-left, .sheet-tools-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sheet-tool {
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 13.5px;
+}
+@media (max-width: 819px) {
+  .sheet-tool { min-height: 44px; }
+}
+
+#ed, #rev {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 20px 18px 28px;
+  min-height: 340px;
+  font: 400 18.5px/1.78 var(--font-serif);
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+#ed { resize: vertical; }
+#ed::placeholder { color: var(--graphite); opacity: 0.72; }
+#ed:focus { outline: none; }
+
+@media (min-width: 820px) {
+  #ed, #rev {
+    padding: 28px 34px 36px 52px;
+    min-height: 400px;
+    font-size: 19px;
+  }
+  .script-sheet::before {
+    content: "";
+    position: absolute;
+    left: 34px;
+    top: 59px;
+    bottom: 0;
+    width: 1px;
+    background: var(--marker-soft);
+    pointer-events: none;
+  }
+  .script-sheet.no-margin::before { display: none; }
+}
+
+/* Inline clear confirmation banner (never confirm()) */
+.confirm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--slate);
+  background: var(--marker-soft);
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.confirm-bar-actions { display: flex; gap: 8px; }
+
+/* OCR per-page progress box */
+.ocr-panel {
+  margin-top: 14px;
+  background: var(--page);
+  border: 1px solid var(--slate);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.ocr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.ocr-head strong { font-size: 15px; }
+.ocr-page { margin-top: 10px; }
+.ocr-page-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--graphite);
+  margin-bottom: 4px;
+}
+.progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--stock);
+  border: 1px solid var(--slate);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--marker);
+  border-radius: 999px;
+  transition: width 140ms var(--ease);
+}
+.ocr-status {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  color: var(--graphite);
+}
+
+/* Empty state card */
+.empty-state {
+  text-align: center;
+  padding: 36px 20px;
+  background: var(--page);
+  border: 1px dashed var(--slate);
+  border-radius: var(--radius-lg);
+}
+.empty-state svg { width: 38px; height: 38px; color: var(--marker); margin-bottom: 10px; }
+.empty-state h2 {
+  font: 600 22px/1.25 var(--font-serif);
+  margin: 0 0 6px;
+}
+.empty-state p {
+  margin: 0 auto 18px;
+  max-width: 400px;
+  color: var(--graphite);
+  font-size: 15px;
+}
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Summary result card with headline number + plain verdict + expand button */
+.result-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+@media (min-width: 600px) {
+  .result-grid { grid-template-columns: 1fr 1fr; }
+}
+.stat-card {
+  background: var(--page);
+  border: 1px solid var(--slate);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.stat-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.stat-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--graphite);
+  margin-bottom: 2px;
+}
+.stat-num {
+  font: 600 44px/1 var(--font-serif);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.stat-num small {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--graphite);
+}
+.stat-verdict {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink);
+  margin: 0;
+}
+.expand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--slate);
+  background: var(--stock);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  align-self: flex-start;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
+}
+.expand-btn:hover { border-color: var(--ink); }
+.expand-btn svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 160ms var(--ease);
+}
+.expand-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.stat-details {
+  border-top: 1px solid var(--slate);
+  padding-top: 12px;
+  margin-top: 2px;
+}
+.mini-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+@media (min-width: 440px) {
+  .mini-stats { grid-template-columns: repeat(4, 1fr); }
+}
+.mini-stat {
+  background: var(--stock);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 12px;
+  color: var(--graphite);
+}
+.mini-stat strong {
+  display: block;
+  font-size: 18px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   6. POLISH SCREEN — Accessible Highlights, Flag Toggles & Rhythm Chart
+   ========================================================================== */
+.flag-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.flag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--slate);
+  background: var(--page);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  transition: opacity 140ms var(--ease), border-color 140ms var(--ease), background-color 140ms var(--ease);
+}
+.flag-chip:hover { border-color: var(--ink); }
+.flag-chip[aria-pressed="false"] {
+  opacity: 0.48;
+  text-decoration: line-through;
+  background: var(--stock);
+}
+.flag-chip .swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+.swatch.filler { background: var(--filler-bg); border-bottom: 2px dotted var(--filler-line); }
+.swatch.repeat { background: var(--repeat-bg); border-bottom: 2px dashed var(--repeat-line); }
+.swatch.weak { background: var(--weak-bg); border-bottom: 2px solid var(--weak-line); }
+.swatch.passive { background: var(--passive-bg); border-bottom: 3px double var(--passive-line); }
+.swatch.long { background: transparent; border-bottom: 2.5px wavy var(--long-line); }
+.flag-count {
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--stock);
+  font-size: 12.5px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Highlights in #rev — NEVER rely on colour alone */
+#rev mark {
+  color: inherit;
+  border-radius: 3px;
+  padding: 1px 2px;
+  cursor: pointer;
+  transition: box-shadow 120ms var(--ease);
+}
+#rev mark:hover, #rev mark:focus-visible {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+#rev mark.filler {
+  background: var(--filler-bg);
+  text-decoration: underline dotted var(--filler-line);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+#rev mark.repeat {
+  background: var(--repeat-bg);
+  text-decoration: underline dashed var(--repeat-line);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+#rev mark.weak {
+  background: var(--weak-bg);
+  text-decoration: underline solid var(--weak-line);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+#rev mark.passive {
+  background: var(--passive-bg);
+  text-decoration: underline double var(--passive-line);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+#rev .long {
+  text-decoration: underline wavy var(--long-line);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 6px;
+  cursor: pointer;
+}
+#rev.hide-filler mark.filler,
+#rev.hide-repeat mark.repeat,
+#rev.hide-weak mark.weak,
+#rev.hide-passive mark.passive {
+  background: none;
+  text-decoration: none;
+}
+#rev.hide-long .long { text-decoration: none; }
+
+/* Highlight explanation box */
+.tip-box {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--slate);
+  background: var(--stock);
+  font-size: 14.5px;
+  min-height: 60px;
+}
+.tip-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 4px;
+  border: 1px solid var(--slate);
+  background: var(--page);
+}
+.tip-badge.filler { border-color: var(--filler-line); color: var(--filler-line); }
+.tip-badge.repeat { border-color: var(--repeat-line); color: var(--repeat-line); }
+.tip-badge.weak { border-color: var(--weak-line); color: var(--weak-line); }
+.tip-badge.passive { border-color: var(--passive-line); color: var(--passive-line); }
+.tip-badge.long { border-color: var(--long-line); color: var(--long-line); }
+
+.tip-snippet {
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--ink);
+  margin-left: 6px;
+}
+
+/* Sentence-length chart */
+.chart-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 76px;
+  padding: 6px 2px 0;
+  border-bottom: 1.5px solid var(--slate);
+  overflow-x: auto;
+}
+.chart-bar {
+  flex: 1 0 9px;
+  max-width: 24px;
+  min-height: 4px;
+  border-radius: 4px 4px 0 0;
+  background: var(--ink);
+  opacity: 0.65;
+  border: 0;
+  padding: 0;
+  position: relative;
+  transition: opacity 120ms var(--ease), transform 120ms var(--ease);
+}
+.chart-bar:hover, .chart-bar:focus-visible { opacity: 1; transform: scaleY(1.04); transform-origin: bottom; }
+.chart-bar.over { background: var(--marker); opacity: 1; }
+.chart-bar.mono { background: var(--warn); opacity: 0.9; }
+.rhythm-note {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.rhythm-note.good { background: var(--ok-soft); }
+
+/* ==========================================================================
+   7. HOOK SCREEN — Preview, 9 Checks, Cinema Gut Check & Ranker
+   ========================================================================== */
+.hear-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+@media (min-width: 600px) {
+  .hear-grid { grid-template-columns: 1fr 1fr; }
+}
+.quote-card {
+  background: var(--page);
+  border: 1px solid var(--slate);
+  border-left: 4px solid var(--marker);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.quote-card .meta {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--graphite);
+  margin-bottom: 6px;
+}
+.quote-card blockquote {
+  margin: 0;
+  font: 400 17.5px/1.55 var(--font-serif);
+  color: var(--ink);
+}
+
+.check-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--slate);
+  font-size: 14.5px;
+}
+.check-item:first-child { border-top: 0; padding-top: 4px; }
+.check-tag {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.03em;
+  margin-top: 1px;
+}
+.check-tag.ok { background: var(--ok-soft); color: var(--ok); }
+.check-tag.no { background: var(--marker-soft); color: var(--marker); }
+.check-body strong { display: block; color: var(--ink); }
+.check-body span { color: var(--graphite); font-size: 13.5px; }
+
+/* First-frame cinema check */
+.cinema-checks label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
+  margin-top: 8px;
+  border: 1px solid var(--slate);
+  border-radius: var(--radius-sm);
+  background: var(--stock);
+  cursor: pointer;
+  font-size: 14.5px;
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
+}
+.cinema-checks label:hover { border-color: var(--ink); }
+.cinema-checks input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  accent-color: var(--marker);
+  flex-shrink: 0;
+}
+
+.alt-textarea {
+  width: 100%;
+  min-height: 98px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--slate);
+  background: var(--stock);
+  color: var(--ink);
+  font: 400 15.5px/1.5 var(--font-sans);
+  resize: vertical;
+}
+.rank-row {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 1px solid var(--slate);
+}
+.rank-score {
+  font: 600 28px/1 var(--font-serif);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.rank-score small { display: block; font: 600 11px/1.2 var(--font-sans); color: var(--graphite); margin-top: 3px; }
+.rank-meter {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--stock);
+  margin: 6px 0;
+  overflow: hidden;
+}
+.rank-meter span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--marker);
+}
+.rank-label {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--marker);
+  margin-bottom: 2px;
+}
+
+/* ==========================================================================
+   8. CREW SCREEN — Setup Chips, 6 Avatar Cards & Chat
+   ========================================================================== */
+.setup-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.setup-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.setup-row-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--graphite);
+  min-width: 72px;
+}
+.setup-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.setup-chips .pill-btn { min-height: 40px; padding: 6px 12px; font-size: 13.5px; }
+@media (max-width: 819px) {
+  .setup-chips .pill-btn { min-height: 44px; }
+}
+
+.crew-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+@media (min-width: 580px) {
+  .crew-grid { grid-template-columns: repeat(3, 1fr); }
+}
+.crew-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 10px 10px;
+  border-radius: var(--radius);
+  border: 1.5px solid var(--slate);
+  background: var(--page);
+  color: var(--ink);
+  text-align: left;
+  min-width: 0;
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease), transform 120ms var(--ease);
+}
+.crew-card > span:last-child { min-width: 0; }
+.crew-card:hover { border-color: var(--ink); }
+.crew-card:active { transform: scale(0.98); }
+.crew-card[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--page);
+}
+.crew-card[aria-pressed="true"] .crew-role { color: var(--slate); }
+.crew-card[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--marker);
+}
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 15px/1 var(--font-serif);
+  flex-shrink: 0;
+  border: 1.5px solid rgba(0, 0, 0, 0.08);
+  background: var(--stock);
+  color: var(--ink);
+}
+@media (min-width: 580px) {
+  .avatar { width: 40px; height: 40px; }
+}
+.crew-name { font-weight: 700; font-size: 15px; display: block; line-height: 1.2; }
+.crew-role { font-size: 12px; color: var(--graphite); display: block; line-height: 1.25; }
+
+/* Chat panel */
+.chat-card {
+  margin-top: 14px;
+  padding: 0;
+  overflow: hidden;
+}
+.chat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--stock);
+  border-bottom: 1px solid var(--slate);
+}
+.chat-head strong { font-size: 15px; display: block; }
+.chat-head span { font-size: 12.5px; color: var(--graphite); }
+.chat-log {
+  max-height: 330px;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.msg {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--stock);
+  color: var(--ink);
+  font-size: 14.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  max-width: 90%;
+  align-self: flex-start;
+  border: 1px solid var(--slate);
+}
+.msg strong {
+  display: block;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--graphite);
+  margin-bottom: 3px;
+}
+.msg.me {
+  align-self: flex-end;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--page);
+}
+.chat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--slate);
+  background: var(--page);
+}
+.chat-chips .btn { min-height: 40px; padding: 7px 12px; font-size: 13.5px; border-radius: 999px; }
+@media (max-width: 819px) {
+  .chat-chips .btn { min-height: 44px; }
+}
+.chat-ask {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--slate);
+  background: var(--stock);
+}
+.chat-ask input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--slate);
+  background: var(--page);
+  color: var(--ink);
+  font-size: 15px;
+}
+
+/* ==========================================================================
+   9. MODALS / SHEETS — Settings, Shot List & Rehearse (Audio + Coach)
+   ========================================================================== */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(20, 19, 17, 0.56);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  animation: fadeBg 150ms var(--ease);
+}
+@media (min-width: 680px) {
+  .sheet-backdrop {
+    align-items: center;
+    padding: 20px;
+  }
+}
+@keyframes fadeBg { from { opacity: 0; } to { opacity: 1; } }
+
+.sheet {
+  width: 100%;
+  max-width: 660px;
+  max-height: 92dvh;
+  background: var(--page);
+  color: var(--ink);
+  border: 1px solid var(--slate);
+  border-radius: 22px 22px 0 0;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: sheetUp 200ms var(--ease);
+}
+@media (min-width: 680px) {
+  .sheet {
+    border-radius: 20px;
+    max-height: 88dvh;
+  }
+}
+@keyframes sheetUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sheet.wide { max-width: 780px; }
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--slate);
+  background: var(--stock);
+}
+.sheet-head h2 {
+  font: 600 22px/1.15 var(--font-serif);
+  margin: 0;
+}
+.sheet-head p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--graphite);
+}
+.sheet-body {
+  padding: 18px;
+  overflow-y: auto;
+  flex: 1;
+}
+.sheet-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  border-top: 1px solid var(--slate);
+  background: var(--stock);
+}
+
+/* Settings rows */
+.setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--slate);
+}
+.setting-row:last-child { border-bottom: 0; }
+.setting-row label strong { display: block; font-size: 15px; }
+.setting-row label span { display: block; font-size: 13px; color: var(--graphite); }
+.setting-input {
+  width: 96px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--slate);
+  background: var(--stock);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+.setting-select {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--slate);
+  background: var(--stock);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.seg-group {
+  display: inline-flex;
+  border: 1px solid var(--slate);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--stock);
+}
+.seg-btn {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--graphite);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.seg-btn[aria-pressed="true"] { background: var(--ink); color: var(--page); }
+
+/* Shot list */
+.sl-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--stock);
+  border: 1px solid var(--slate);
+  margin-bottom: 14px;
+}
+.sl-group-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--graphite);
+  margin: 16px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--slate);
+}
+.sl-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--slate);
+  background: var(--page);
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
+}
+.sl-item:hover { border-color: var(--ink); }
+.sl-item.done { opacity: 0.62; background: var(--stock); }
+.sl-item.done .sl-title { text-decoration: line-through; }
+.sl-item input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  accent-color: var(--marker);
+  flex-shrink: 0;
+}
+.sl-body { flex: 1; min-width: 0; }
+.sl-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 2px; }
+.sl-title { font-weight: 600; font-size: 14.5px; }
+.sl-tip { font-size: 13px; color: var(--graphite); line-height: 1.4; }
+.prio-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.prio-tag.must { background: var(--marker-soft); color: var(--marker); }
+.prio-tag.nice { background: var(--stock); color: var(--graphite); border: 1px solid var(--slate); }
+.sl-del {
+  border: 0;
+  background: transparent;
+  color: var(--graphite);
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 20px;
+}
+.sl-del:hover { background: var(--marker-soft); color: var(--marker); }
+.sl-add-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--slate);
+}
+.sl-add-form input[type="text"] {
+  flex: 1 1 200px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--slate);
+  background: var(--stock);
+  font-size: 14.5px;
+}
+
+/* Rehearse sheet — Performance Coach + Audio Listener */
+.reh-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.reh-tabs .pill-btn { flex: 1; justify-content: center; }
+
+.mic-panel {
+  border: 1px solid var(--slate);
+  border-radius: var(--radius);
+  padding: 14px;
+  background: var(--stock);
+  margin-bottom: 14px;
+}
+.mic-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mic-meter-wrap {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--page);
+  border: 1px solid var(--slate);
+  overflow: hidden;
+  margin: 10px 0 6px;
+}
+.mic-meter-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--ok);
+  transition: width 65ms linear, background-color 120ms linear;
+}
+.mic-meter-fill.hot { background: var(--warn); }
+.mic-meter-fill.clip { background: var(--marker); }
+.mic-sweet-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 72%;
+  width: 2px;
+  background: var(--ink);
+  opacity: 0.6;
+}
+.mic-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12.5px;
+  color: var(--graphite);
+  font-variant-numeric: tabular-nums;
+}
+.mic-stats strong { color: var(--ink); }
+.mic-transcript {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--page);
+  border: 1px solid var(--slate);
+  font-size: 13.5px;
+  color: var(--ink);
+  min-height: 36px;
+}
+.mic-status { margin: 8px 0 0; font-size: 12.5px; color: var(--graphite); }
+
+/* Teleprompter focus line */
+.beat-stage {
+  border: 1.5px solid var(--slate);
+  border-radius: var(--radius-lg);
+  background: var(--page);
+  padding: 18px;
+}
+.beat-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.beat-time {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--graphite);
+}
+.shift-badge {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--marker-soft);
+  color: var(--marker);
+}
+.beat-line {
+  font: 400 clamp(21px, 4vw, 27px)/1.5 var(--font-serif);
+  color: var(--ink);
+  margin: 4px 0 14px;
+}
+.beat-line .spoken {
+  color: var(--ok);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cue-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+@media (min-width: 560px) {
+  .cue-grid { grid-template-columns: repeat(3, 1fr); }
+}
+.cue-box {
+  background: var(--stock);
+  border: 1px solid var(--slate);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+.cue-box .cue-k {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--graphite);
+  margin-bottom: 3px;
+}
+.cue-box .cue-v { font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.35; }
+.cue-box .cue-sub { font-size: 12.5px; color: var(--graphite); margin-top: 3px; line-height: 1.35; }
+.beat-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+}
+.beat-nav-btns { display: flex; gap: 8px; }
+
+/* Full cue sheet */
+.cue-row {
+  padding: 12px 14px;
+  border: 1px solid var(--slate);
+  border-radius: var(--radius);
+  background: var(--page);
+  margin-bottom: 10px;
+}
+.cue-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.cue-row-text {
+  font: 400 17px/1.55 var(--font-serif);
+  margin: 0 0 8px;
+}
+.cue-row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.cue-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--stock);
+  border: 1px solid var(--slate);
+  color: var(--ink);
+}
+
+/* Toast notification */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 14px);
+  transform: translateX(-50%) translateY(10px);
+  z-index: 400;
+  background: var(--ink);
+  color: var(--page);
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms var(--ease), transform 160ms var(--ease);
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+@media (min-width: 820px) {
+  .toast { bottom: 26px; }
+}
+
+/* ==========================================================================
+   10. PAPER-FIRST PRINT MODE (@media print)
+   ========================================================================== */
+#print-root { display: none; }
+@media print {
+  body::before, .app, .sheet-backdrop, .toast { display: none !important; }
+  html, body { background: #fff !important; color: #111 !important; }
+  #print-root {
+    display: block !important;
+    padding: 0;
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    color: #111;
+  }
+  .pr-head {
+    border-bottom: 2px solid #111;
+    padding-bottom: 8px;
+    margin-bottom: 18px;
+    font-family: system-ui, sans-serif;
+  }
+  .pr-head h1 { font-size: 22px; margin: 0 0 4px; }
+  .pr-head p { margin: 0; font-size: 12px; color: #444; }
+  .pr-script { font-size: 12.5pt; line-height: 1.75; white-space: pre-wrap; max-width: 6.5in; }
+  .pr-group { font-family: system-ui, sans-serif; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid #999; padding: 10px 0 3px; margin: 12px 0 6px; page-break-after: avoid; }
+  .pr-shot { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; font-family: system-ui, sans-serif; font-size: 12px; page-break-inside: avoid; }
+  .pr-box { width: 13px; height: 13px; border: 1.5px solid #111; flex-shrink: 0; margin-top: 2px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; }
+  .pr-cue { border-bottom: 1px solid #ccc; padding: 10px 0; page-break-inside: avoid; }
+  .pr-cue-meta { font-family: system-ui, sans-serif; font-size: 11px; font-weight: 700; color: #444; margin-bottom: 3px; }
+  .pr-cue-text { font-size: 12pt; line-height: 1.5; margin-bottom: 4px; }
+  .pr-cue-dir { font-family: system-ui, sans-serif; font-size: 11px; color: #222; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- Mobile Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="clap-mark" aria-hidden="true"><div class="clap-top"></div><div class="clap-body"><span class="clap-dot"></span></div></div>
+      <span class="brand-name">Polish Pass</span>
+    </div>
+    <div class="topbar-spacer"></div>
+    <div class="topbar-actions">
+      <button class="pill-btn" id="mob-rehearse" type="button" aria-label="Open Rehearse and Audio Listener" style="min-height:44px;min-width:44px;justify-content:center;padding:6px 10px;font-size:13px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+        <span class="mob-reh-label">Rehearse</span>
+      </button>
+      <button class="icon-btn" id="mob-theme" type="button" aria-label="Switch light or dark theme" title="Toggle theme"></button>
+      <button class="icon-btn" id="mob-settings" type="button" aria-label="Open settings" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Primary Navigation: Bottom Bar (Phone) / Slim Left Rail (Desktop) -->
+  <nav class="rail" aria-label="Main navigation">
+    <div class="rail-brand">
+      <div class="clap-mark" aria-hidden="true"><div class="clap-top"></div><div class="clap-body"><span class="clap-dot"></span></div></div>
+      <div>
+        <span class="brand-name">Polish Pass</span>
+        <span class="brand-sub">Solo Studio</span>
+      </div>
+    </div>
+
+    <button class="nav-btn" type="button" data-nav="write" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      <span>Write</span>
+    </button>
+    <button class="nav-btn" type="button" data-nav="polish">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+      <span>Polish</span>
+    </button>
+    <button class="nav-btn" type="button" data-nav="hook">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <span>Hook</span>
+    </button>
+    <button class="nav-btn" type="button" data-nav="crew">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Crew</span>
+    </button>
+
+    <div class="rail-utils">
+      <button class="nav-btn" type="button" id="desk-rehearse">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+        <span>Rehearse</span>
+      </button>
+      <button class="nav-btn" type="button" id="desk-theme" aria-label="Switch light or dark theme">
+        <span id="desk-theme-icon" style="display:inline-flex"></span>
+        <span id="desk-theme-label">Theme</span>
+      </button>
+      <button class="nav-btn" type="button" id="desk-settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <span>Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main" id="main">
+
+    <!-- ==================== VIEW 1: WRITE ==================== -->
+    <section class="view" id="view-write" aria-labelledby="h-write">
+      <div class="view-head">
+        <div>
+          <h1 class="view-title" id="h-write">Write</h1>
+          <p class="view-lead">Type, paste, drop a photo, or scan your paper pages.</p>
+        </div>
+        <div class="slate-pill" id="slate-pill" aria-live="polite">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="slate-text">DRAFT · 0 words · 0:00</span>
+        </div>
+      </div>
+
+      <div class="script-sheet" id="write-sheet">
+        <div class="sheet-toolbar">
+          <div class="sheet-tools-left">
+            <button class="btn sheet-tool" type="button" id="btn-sample">Load sample</button>
+            <button class="btn sheet-tool" type="button" id="btn-clear">Clear</button>
+          </div>
+          <div class="sheet-tools-right">
+            <button class="btn sheet-tool" type="button" id="btn-print-script" aria-label="Print script">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              Print
+            </button>
+            <button class="btn sheet-tool" type="button" id="write-rehearse">Rehearse</button>
+          </div>
+        </div>
+
+        <div class="confirm-bar" id="clear-confirm" hidden role="region" aria-label="Confirm clear script">
+          <span>Clear your whole script? This cannot be undone.</span>
+          <div class="confirm-bar-actions">
+            <button class="btn" type="button" id="clear-cancel" style="min-height:44px">Keep script</button>
+            <button class="btn btn-danger" type="button" id="clear-yes" style="min-height:44px">Yes, clear</button>
+          </div>
+        </div>
+
+        <label for="ed" class="sr-only">Script text editor</label>
+        <textarea id="ed" placeholder="Start your scene here — or paste or drag a photo of your handwritten pages onto this sheet…"></textarea>
+      </div>
+
+      <div class="primary-row">
+        <button class="btn btn-primary" type="button" id="btn-scan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          Scan pages
+        </button>
+        <button class="btn" type="button" id="write-go-polish" style="min-height:50px">Check my script</button>
+      </div>
+      <input type="file" id="scan-in" accept="image/*" multiple hidden>
+
+      <!-- Per-page OCR Progress Panel -->
+      <div class="ocr-panel" id="ocr-panel" hidden aria-live="polite">
+        <div class="ocr-head">
+          <strong id="ocr-title">Scanning pages…</strong>
+          <button class="btn btn-ghost" type="button" id="ocr-dismiss" style="min-height:44px;padding:6px 12px" hidden>Dismiss</button>
+        </div>
+        <div id="ocr-pages"></div>
+        <p class="ocr-status" id="ocr-status"></p>
+      </div>
+
+      <p class="honest-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>Drafts autosave in this browser when storage is allowed. Scan pages needs internet the first time to load Tesseract.js. Change scan language in <strong>Settings</strong>.</span>
+      </p>
+    </section>
+
+    <!-- ==================== VIEW 2: POLISH ==================== -->
+    <section class="view" id="view-polish" hidden aria-labelledby="h-polish">
+      <div class="view-head">
+        <div>
+          <h1 class="view-title" id="h-polish">Polish</h1>
+          <p class="view-lead">Spot filler, repetition, weak verbs, passive voice, and breath-long lines.</p>
+        </div>
+        <button class="btn" type="button" id="polish-rehearse">Rehearse aloud</button>
+      </div>
+
+      <div id="polish-empty" class="empty-state" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+        <h2>Nothing to polish yet</h2>
+        <p>Write or scan a script first, then come back to see highlights, reading ease, and sentence rhythm.</p>
+        <div class="empty-actions">
+          <button class="btn btn-primary" type="button" data-goto="write">Go to Write</button>
+          <button class="btn" type="button" id="polish-sample">Load sample script</button>
+        </div>
+      </div>
+
+      <div id="polish-content">
+        <div class="result-grid">
+          <!-- Readability Summary Card -->
+          <article class="stat-card">
+            <div class="stat-top">
+              <div>
+                <div class="stat-label">Readability (Flesch)</div>
+                <div class="stat-num" id="fre">–</div>
+              </div>
+              <button class="expand-btn" type="button" data-expand="read-details" aria-expanded="false" aria-controls="read-details">
+                Details
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+            </div>
+            <p class="stat-verdict" id="fre-verdict">Paste text to begin</p>
+            <div class="stat-details" id="read-details" hidden>
+              <div class="mini-stats">
+                <div class="mini-stat"><strong id="p-wc">0</strong>words</div>
+                <div class="mini-stat"><strong id="p-tm">0:00</strong>speaking</div>
+                <div class="mini-stat"><strong id="p-sc">0</strong>sentences</div>
+                <div class="mini-stat"><strong id="p-gr">–</strong>grade</div>
+              </div>
+              <div class="stat-label" style="margin-bottom:4px">Sentence length &amp; rhythm (<span id="p-avg">0</span> avg words)</div>
+              <div class="chart-wrap" id="chart" role="img" aria-label="Bar chart of words per sentence"></div>
+              <div id="chart-readout" style="font-size:12.5px;color:var(--graphite);margin-top:6px">Tap any bar to check sentence length. Marker-red bars exceed your limit (<span id="p-lim-label">25</span> words).</div>
+              <div class="rhythm-note" id="rhythm-note" hidden></div>
+            </div>
+          </article>
+
+          <!-- Flags Summary Card -->
+          <article class="stat-card">
+            <div class="stat-top">
+              <div>
+                <div class="stat-label">Flags found</div>
+                <div class="stat-num" id="flag-total">0</div>
+              </div>
+              <button class="expand-btn" type="button" data-expand="flag-details" aria-expanded="false" aria-controls="flag-details">
+                Details
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+            </div>
+            <p class="stat-verdict" id="flag-verdict">Ready to review</p>
+            <div class="stat-details" id="flag-details" hidden>
+              <p style="margin:0;font-size:13.5px;color:var(--graphite)">Tap the chips below the buttons to show or hide each highlight type. Each type also has a distinct underline style so you never have to rely on colour alone.</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="primary-row" style="margin:0 0 14px">
+          <button class="btn btn-primary" type="button" id="btn-check-script">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            Check my script
+          </button>
+          <button class="btn" type="button" data-goto="write" style="min-height:50px">Edit in Write</button>
+        </div>
+
+        <!-- Flag Toggles (swatch + underline pattern + count) -->
+        <div class="flag-strip" role="group" aria-label="Toggle highlight types">
+          <button class="flag-chip" type="button" data-toggle="filler" aria-pressed="true"><span class="swatch filler" aria-hidden="true"></span>Filler<span class="flag-count" id="n-filler">0</span></button>
+          <button class="flag-chip" type="button" data-toggle="repeat" aria-pressed="true"><span class="swatch repeat" aria-hidden="true"></span>Repeat<span class="flag-count" id="n-repeat">0</span></button>
+          <button class="flag-chip" type="button" data-toggle="weak" aria-pressed="true"><span class="swatch weak" aria-hidden="true"></span>Weak<span class="flag-count" id="n-weak">0</span></button>
+          <button class="flag-chip" type="button" data-toggle="passive" aria-pressed="true"><span class="swatch passive" aria-hidden="true"></span>Passive<span class="flag-count" id="n-passive">0</span></button>
+          <button class="flag-chip" type="button" data-toggle="long" aria-pressed="true"><span class="swatch long" aria-hidden="true"></span>Long<span class="flag-count" id="n-long">0</span></button>
+        </div>
+
+        <!-- Marked-up Script Sheet -->
+        <div class="script-sheet">
+          <div class="sheet-toolbar">
+            <span style="font-size:13px;font-weight:600;color:var(--graphite)">Marked-up draft · Tap any highlight for a fix</span>
+            <button class="btn sheet-tool" type="button" data-goto="write">Edit text</button>
+          </div>
+          <div id="rev" aria-live="polite"></div>
+          <div class="tip-box" id="tip-box" aria-live="polite">
+            <div id="tip-content">
+              <span style="color:var(--graphite)">Tap any highlighted word or wavy-underlined sentence above to see why it was flagged and how to tighten it.</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="honest-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>Rule-based text checks — not AI. Intentional voice or character slang can stay. Adjust the long-sentence limit in <strong>Settings</strong>.</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: HOOK ==================== -->
+    <section class="view" id="view-hook" hidden aria-labelledby="h-hook">
+      <div class="view-head">
+        <div>
+          <h1 class="view-title" id="h-hook">Hook</h1>
+          <p class="view-lead">Check what a viewer hears in the first 3 and 10 seconds.</p>
+        </div>
+      </div>
+
+      <div id="hook-empty" class="empty-state" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <h2>Add your opening first</h2>
+        <p>Write or scan your script so we can pull the first 3 sentences (about 25 words) and score your opening.</p>
+        <div class="empty-actions">
+          <button class="btn btn-primary" type="button" data-goto="write">Go to Write</button>
+          <button class="btn" type="button" id="hook-sample">Load sample script</button>
+        </div>
+      </div>
+
+      <div id="hook-content">
+        <div class="primary-row" style="margin:0 0 14px">
+          <button class="btn btn-primary" type="button" id="btn-test-hook">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            Test my hook
+          </button>
+          <button class="btn" type="button" data-goto="write" style="min-height:50px">Rewrite opening</button>
+        </div>
+
+        <div id="hk-hear"></div>
+
+        <div class="result-grid" id="hk-scores">
+          <article class="stat-card">
+            <div class="stat-top">
+              <div>
+                <div class="stat-label">Hook score</div>
+                <div class="stat-num"><span id="hk-num">0</span><small>/100</small></div>
+              </div>
+              <button class="expand-btn" type="button" data-expand="hk-checks-box" aria-expanded="false" aria-controls="hk-checks-box">
+                9 checks
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+            </div>
+            <p class="stat-verdict" id="hk-verdict"></p>
+            <div class="stat-details" id="hk-checks-box" hidden>
+              <ul class="check-list" id="hk-checklist"></ul>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <div>
+                <div class="stat-label">Mass appeal</div>
+                <div class="stat-num"><span id="mass-num">0</span><small>/100</small></div>
+              </div>
+              <button class="expand-btn" type="button" data-expand="mass-box" aria-expanded="false" aria-controls="mass-box">
+                Details
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+            </div>
+            <p class="stat-verdict" id="mass-verdict"></p>
+            <div class="stat-details" id="mass-box" hidden>
+              <p style="margin:0;font-size:13.5px;color:var(--graphite)">Looks at plain language, short words, “you/we”, emotion, broad framing, and jargon (all-caps acronyms) in your opening.</p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Narrative Short Film Bridge: First Frame Cinema Check -->
+        <div class="card cinema-checks">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <div>
+              <h2 style="font:600 19px/1.2 var(--font-serif);margin:0">First-frame cinema check</h2>
+              <p style="margin:3px 0 0;font-size:13.5px;color:var(--graphite)">For narrative short films, visual tension beats spoken formulas.</p>
+            </div>
+            <span class="slate-pill" id="cinema-count">0 of 3 checked</span>
+          </div>
+          <label><input type="checkbox" data-cinema="mute"><span><strong>Does the opening frame make sense on mute?</strong> A viewer should read the situation before anyone speaks.</span></label>
+          <label><input type="checkbox" data-cinema="want"><span><strong>Is someone wanting, hiding, or risking something right away?</strong> Start inside a moment, not before it.</span></label>
+          <label><input type="checkbox" data-cinema="q"><span><strong>Does the first image raise a visual question?</strong> Something slightly wrong, missing, or unexplained keeps eyes locked.</span></label>
+        </div>
+
+        <!-- Compare Other Hooks -->
+        <div class="card">
+          <h2 style="font:600 19px/1.2 var(--font-serif);margin:0 0 4px">Compare other hooks</h2>
+          <p style="margin:0 0 10px;font-size:14px;color:var(--graphite)">Type alternative openings, one per line. They are ranked against your script’s current opening.</p>
+          <label for="alt" class="sr-only">Alternative opening hooks, one per line</label>
+          <textarea id="alt" class="alt-textarea" placeholder="Stop wasting your first ten seconds.&#10;Nobody tells you why 3 out of 4 short films lose viewers before the first cut…"></textarea>
+          <div id="hk-cmp" style="margin-top:10px"></div>
+        </div>
+
+        <p class="honest-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>Rule-based checklist built on attention heuristics — not AI and not real audience testing.</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: CREW ==================== -->
+    <section class="view" id="view-crew" hidden aria-labelledby="h-crew">
+      <div class="view-head">
+        <div>
+          <h1 class="view-title" id="h-crew">Crew</h1>
+          <p class="view-lead">Six solo-friendly voices adapted to your scene setup.</p>
+        </div>
+        <button class="btn" type="button" id="btn-read-script">Read from my script</button>
+      </div>
+
+      <!-- Scene Setup Chips -->
+      <div class="card">
+        <div class="setup-group">
+          <div class="setup-row">
+            <span class="setup-row-label">Mood</span>
+            <div class="setup-chips" data-setup="mood" role="group" aria-label="Scene mood">
+              <button class="pill-btn" type="button" data-val="tense" aria-pressed="true">Tense</button>
+              <button class="pill-btn" type="button" data-val="warm" aria-pressed="false">Warm</button>
+              <button class="pill-btn" type="button" data-val="sad" aria-pressed="false">Sad</button>
+              <button class="pill-btn" type="button" data-val="funny" aria-pressed="false">Funny</button>
+              <button class="pill-btn" type="button" data-val="eerie" aria-pressed="false">Eerie</button>
+            </div>
+          </div>
+          <div class="setup-row">
+            <span class="setup-row-label">Place</span>
+            <div class="setup-chips" data-setup="place" role="group" aria-label="Place">
+              <button class="pill-btn" type="button" data-val="indoors" aria-pressed="true">Indoors</button>
+              <button class="pill-btn" type="button" data-val="outdoors" aria-pressed="false">Outdoors</button>
+            </div>
+          </div>
+          <div class="setup-row">
+            <span class="setup-row-label">Time</span>
+            <div class="setup-chips" data-setup="time" role="group" aria-label="Time of day">
+              <button class="pill-btn" type="button" data-val="day" aria-pressed="true">Day</button>
+              <button class="pill-btn" type="button" data-val="night" aria-pressed="false">Night</button>
+            </div>
+          </div>
+          <div class="setup-row">
+            <span class="setup-row-label">People</span>
+            <div class="setup-chips" data-setup="people" role="group" aria-label="People on screen">
+              <button class="pill-btn" type="button" data-val="1" aria-pressed="true">1</button>
+              <button class="pill-btn" type="button" data-val="2" aria-pressed="false">2</button>
+              <button class="pill-btn" type="button" data-val="3" aria-pressed="false">3+</button>
+            </div>
+          </div>
+          <div class="setup-row">
+            <span class="setup-row-label">I act in it</span>
+            <div class="setup-chips" data-setup="act" role="group" aria-label="Do you act in this scene">
+              <button class="pill-btn" type="button" data-val="no" aria-pressed="true">No</button>
+              <button class="pill-btn" type="button" data-val="yes" aria-pressed="false">Yes</button>
+            </div>
+          </div>
+        </div>
+        <p id="g-note" style="margin:12px 0 0;font-size:13.5px;color:var(--graphite)">Set these for your scene, or tap <strong>Read from my script</strong> to guess them automatically.</p>
+      </div>
+
+      <div class="primary-row">
+        <button class="btn btn-primary" type="button" id="btn-ask-crew">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Ask the crew
+        </button>
+        <button class="btn" type="button" id="btn-shotlist" style="min-height:50px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Shot list
+          <span class="flag-count" id="sl-badge">0</span>
+        </button>
+      </div>
+
+      <!-- 6 Crew Member Cards -->
+      <div class="crew-grid" id="g-team" role="group" aria-label="Select a crew member"></div>
+
+      <!-- 1-on-1 Chat Card -->
+      <div class="card chat-card">
+        <div class="chat-head" id="chat-head"></div>
+        <div class="chat-log" id="g-log" aria-live="polite"></div>
+        <div class="chat-chips" id="g-chips"></div>
+        <div class="chat-ask">
+          <label for="g-in" class="sr-only">Ask the crew member in your own words</label>
+          <input id="g-in" type="text" placeholder="Ask in your own words…">
+          <button class="btn btn-ink" type="button" id="g-send">Ask</button>
+        </div>
+      </div>
+
+      <p class="honest-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>Pre-written offline advice from six crew roles — not live AI. Treat it as a practical solo-shoot starting point.</span>
+      </p>
+    </section>
+  </main>
+</div>
+
+<!-- ==================== SHEET: SETTINGS ==================== -->
+<div class="sheet-backdrop" id="modal-settings" hidden role="dialog" aria-modal="true" aria-labelledby="set-title">
+  <div class="sheet" style="max-width:520px">
+    <div class="sheet-head">
+      <div>
+        <h2 id="set-title">Settings</h2>
+        <p>Controls for Polish, Hook, Rehearse, and Scan pages.</p>
+      </div>
+      <button class="icon-btn" type="button" data-close="modal-settings" aria-label="Close settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <div class="setting-row">
+        <label for="lim"><strong>Long sentence limit</strong><span>Flag sentences longer than this many words</span></label>
+        <input class="setting-input" type="number" id="lim" value="25" min="8" max="80">
+      </div>
+      <div class="setting-row">
+        <label for="wpm"><strong>Speaking pace</strong><span>Words per minute for timing &amp; 3s/10s hooks</span></label>
+        <input class="setting-input" type="number" id="wpm" value="150" min="80" max="260">
+      </div>
+      <div class="setting-row">
+        <label for="ocr-lang"><strong>Scan page language</strong><span>Used when turning paper photos into text</span></label>
+        <select class="setting-select" id="ocr-lang">
+          <option value="eng">English</option>
+          <option value="hin">Hindi</option>
+          <option value="eng+hin">English + Hindi</option>
+          <option value="spa">Spanish</option>
+          <option value="fra">French</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label><strong>Appearance</strong><span>Follow your device or choose manually</span></label>
+        <div class="seg-group" role="group" aria-label="Theme mode">
+          <button class="seg-btn" type="button" data-theme-set="system" aria-pressed="true">System</button>
+          <button class="seg-btn" type="button" data-theme-set="light" aria-pressed="false">Light</button>
+          <button class="seg-btn" type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+        </div>
+      </div>
+      <div style="margin-top:16px;padding:12px 14px;border-radius:var(--radius-sm);background:var(--stock);border:1px solid var(--slate);font-size:13px;color:var(--graphite);line-height:1.5">
+        <strong style="color:var(--ink)">Honest notes:</strong> Polish checks, hook scores, mass appeal, and performance cues are all <strong>rule-based</strong> — not AI or real audience testing. Crew advice is <strong>pre-written</strong> offline. The audio listener keeps all microphone sound locally in your browser. Only OCR loads Tesseract.js from CDN the first time you scan.
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <span style="font-size:12.5px;color:var(--graphite)">Changes apply instantly.</span>
+      <button class="btn btn-ink" type="button" data-close="modal-settings">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SHEET: SHOT LIST ==================== -->
+<div class="sheet-backdrop" id="modal-shotlist" hidden role="dialog" aria-modal="true" aria-labelledby="sl-title">
+  <div class="sheet wide">
+    <div class="sheet-head">
+      <div>
+        <h2 id="sl-title">Shot list</h2>
+        <p id="sl-subtitle">Grouped by setup, not story order.</p>
+      </div>
+      <button class="icon-btn" type="button" data-close="modal-shotlist" aria-label="Close shot list">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <div class="sl-summary">
+        <div>
+          <strong id="sl-progress-text" style="font-size:15px">0 of 0 shots ticked</strong>
+          <div id="sl-time-est" style="font-size:13px;color:var(--graphite)">Estimated solo shoot time</div>
+        </div>
+        <div style="width:140px">
+          <div class="progress-track"><div class="progress-fill" id="sl-progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div id="sl-list"></div>
+
+      <form class="sl-add-form" id="sl-add-form">
+        <label for="sl-custom-in" class="sr-only">Add your own shot</label>
+        <input type="text" id="sl-custom-in" placeholder="Add a custom shot (e.g. POV looking under door)…">
+        <select class="setting-select" id="sl-custom-prio" aria-label="Shot priority">
+          <option value="must">Must-have</option>
+          <option value="nice">Nice-to-have</option>
+        </select>
+        <button class="btn btn-ink" type="submit">Add shot</button>
+      </form>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn btn-ghost" type="button" id="sl-reset">Reset ticks</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" type="button" id="sl-print">Print</button>
+        <button class="btn btn-primary" type="button" id="sl-copy" style="min-height:44px;padding:8px 18px;font-size:15px">Copy shot list</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SHEET: REHEARSE (AUDIO LISTENER + PERFORMANCE COACH) ==================== -->
+<div class="sheet-backdrop" id="modal-rehearse" hidden role="dialog" aria-modal="true" aria-labelledby="reh-title">
+  <div class="sheet wide">
+    <div class="sheet-head">
+      <div>
+        <h2 id="reh-title">Rehearse</h2>
+        <p>Table-read, live mic listener, and emotion/tone/expression cues.</p>
+      </div>
+      <button class="icon-btn" type="button" data-close="modal-rehearse" aria-label="Close rehearse mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <div class="reh-tabs" role="tablist" aria-label="Rehearsal view">
+        <button class="pill-btn" type="button" id="reh-tab-one" role="tab" aria-pressed="true" aria-selected="true">Table-read (1 line)</button>
+        <button class="pill-btn" type="button" id="reh-tab-all" role="tab" aria-pressed="false" aria-selected="false">Full cue sheet</button>
+      </div>
+
+      <!-- Audio Listener -->
+      <div class="mic-panel">
+        <div class="mic-top">
+          <div>
+            <strong style="font-size:14.5px">Audio listener</strong>
+            <div style="font-size:12.5px;color:var(--graphite)">Live mic level (−12 dB target), room check &amp; speech tracker</div>
+          </div>
+          <button class="btn btn-primary" type="button" id="mic-toggle" style="min-height:44px;padding:8px 16px;font-size:14.5px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+            Start listening
+          </button>
+        </div>
+        <div class="mic-meter-wrap" aria-label="Microphone volume meter">
+          <div class="mic-meter-fill" id="mic-fill"></div>
+          <div class="mic-sweet-mark" title="Target peak around -12 dB"></div>
+        </div>
+        <div class="mic-stats">
+          <span>Level: <strong id="mic-db">–</strong></span>
+          <span>Room: <strong id="mic-room">Not checked</strong></span>
+          <span>Voice: <strong id="mic-state">Idle</strong></span>
+          <span>Live pace: <strong id="mic-wpm">–</strong></span>
+        </div>
+        <div class="mic-transcript" id="mic-transcript" hidden aria-live="polite"></div>
+        <p class="mic-status" id="mic-status">Audio stays locally in your browser. On phones, mic access needs HTTPS (a local <code>file://</code> copy may block it).</p>
+      </div>
+
+      <!-- Empty rehearsal state -->
+      <div id="reh-empty" class="empty-state" hidden style="padding:26px 16px">
+        <h2 style="font-size:20px">No lines to rehearse yet</h2>
+        <p>Write or scan a script first, then open Rehearse for beat-by-beat cues and live audio checks.</p>
+        <button class="btn btn-primary" type="button" id="reh-sample">Load sample script</button>
+      </div>
+
+      <!-- Single-line Table-Read View -->
+      <div id="reh-one-view">
+        <div class="beat-stage">
+          <div class="beat-meta">
+            <span class="beat-time" id="beat-counter">Line 1 of 1 · 0:00 → 0:04</span>
+            <span class="shift-badge" id="beat-shift" hidden>Shift →</span>
+          </div>
+          <div class="beat-line" id="beat-line"></div>
+          <div class="cue-grid" id="beat-cues"></div>
+        </div>
+        <div class="beat-nav">
+          <div style="font-size:13px;color:var(--graphite)" id="beat-timer">Timer: 0:00 · Keys: ← / → / Space</div>
+          <div class="beat-nav-btns">
+            <button class="btn" type="button" id="beat-prev">Prev</button>
+            <button class="btn btn-ink" type="button" id="beat-next">Next line</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Cue Sheet View -->
+      <div id="reh-all-view" hidden></div>
+
+      <p class="honest-note" style="margin-top:12px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>Emotion, tone, and facial expression cues are <strong>rule-based</strong> suggestions from punctuation, word cues, and your Crew mood — not AI acting coaching.</span>
+      </p>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn" type="button" id="reh-print">Print cue sheet</button>
+      <button class="btn btn-ink" type="button" data-close="modal-rehearse">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Print Root (rendered only during window.print()) -->
+<div id="print-root" aria-hidden="true"></div>
+
+<!-- Toast Notification -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ==========================================================================
+   1. HELPERS, SAFE STORAGE & THEME
+   ========================================================================== */
+var $ = function(id) { return document.getElementById(id); };
+var STORE = {
+  get: function(k, fallback) {
+    try { var v = localStorage.getItem(k); return v === null ? fallback : v; } catch (e) { return fallback; }
+  },
+  set: function(k, v) {
+    try { localStorage.setItem(k, v); } catch (e) {}
+  }
+};
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+
+var toastTimer = null;
+function toast(msg) {
+  var el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { el.classList.remove("show"); }, 2600);
+}
+
+/* Theme icons & toggle */
+var SUN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+var MOON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
+function effectiveDark(mode) {
+  if (mode === "dark") return true;
+  if (mode === "light") return false;
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+var themeMode = STORE.get("polishpass-theme", "system");
+function applyTheme(mode) {
+  themeMode = mode;
+  var root = document.documentElement;
+  if (mode === "light" || mode === "dark") root.setAttribute("data-theme", mode);
+  else root.removeAttribute("data-theme");
+  STORE.set("polishpass-theme", mode);
+  var isDark = effectiveDark(mode);
+  var icon = isDark ? SUN_SVG : MOON_SVG;
+  $("mob-theme").innerHTML = icon;
+  $("desk-theme-icon").innerHTML = icon;
+  $("desk-theme-label").textContent = mode === "system" ? "Auto" : (isDark ? "Light" : "Dark");
+  document.querySelectorAll("[data-theme-set]").forEach(function(b) {
+    b.setAttribute("aria-pressed", b.getAttribute("data-theme-set") === mode ? "true" : "false");
+  });
+}
+function toggleThemeQuick() {
+  applyTheme(effectiveDark(themeMode) ? "light" : "dark");
+  toast("Switched to " + (effectiveDark(themeMode) ? "dark" : "light") + " mode");
+}
+$("mob-theme").addEventListener("click", toggleThemeQuick);
+$("desk-theme").addEventListener("click", toggleThemeQuick);
+document.querySelectorAll("[data-theme-set]").forEach(function(b) {
+  b.addEventListener("click", function() { applyTheme(b.getAttribute("data-theme-set")); });
+});
+if (window.matchMedia) {
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function() {
+    if (themeMode === "system") applyTheme("system");
+  });
+}
+applyTheme(themeMode);
+
+/* ==========================================================================
+   2. CORE ANALYSIS ENGINE (Original Polish Pass Logic Preserved Faithfully)
+   ========================================================================== */
+var FILLERS = ["at the end of the day","in order to","kind of","sort of","you know","i mean","a bit","a little bit","i think","i guess","just","really","very","actually","basically","literally","honestly","totally","simply","quite","probably","um","uh","like i said","needless to say"];
+var STOP = "the a an and or but of to in on at for with is are was were be it this that i you we they he she my your our as by from so if then than not".split(" ");
+var TIPS = {
+  filler: "Filler word. Cut it and see if the line still works.",
+  repeat: "Repeated phrase or word nearby. Vary it or cut one.",
+  weak: "Weak verb or vague word. Swap in a specific, active verb.",
+  passive: "Passive voice. Say who does the action: “X did Y”."
+};
+var LABELS = {
+  filler: "Filler word",
+  repeat: "Repeated phrase",
+  weak: "Weak verb / vague",
+  passive: "Passive voice",
+  long: "Long sentence"
+};
+var fillRe = new RegExp("\\b(?:" + FILLERS.slice().sort(function(a, b) { return b.length - a.length; }).join("|") + ")\\b", "gi");
+var weakRe = /\b(?:get|gets|got|getting|make|makes|made|making|do|does|did|doing|have|has|had|thing|things|stuff|is|are|was|were)\b/gi;
+var passRe = /\b(?:am|is|are|was|were|be|been|being)\s+(?:\w+ly\s+)?(?:\w{3,}ed|known|made|done|seen|given|taken|written|built|shown|told|found|held|sent|chosen|broken)\b/gi;
+var PRI = ["passive", "filler", "repeat", "weak"];
+
+var SAMPLE_SCRIPT = "So, hey everyone, welcome back to the channel. Today I just want to talk about how to make a really great video, and I think it is a thing that a lot of people get wrong. The script is written before the camera is turned on, and in order to keep people watching, the script has to be tight, and it has to be clear, and it has to move quickly from one idea to the next idea without any wasted words at all.\n\nBasically, the first ten seconds are very important. Your hook is picked by the viewer in about three seconds. Make a promise. Make the promise really specific. Then actually deliver on the promise you made, because at the end of the day people remember how a video made them feel.";
+
+var ed = $("ed"), rev = $("rev"), data = null;
+
+function syl(w) {
+  w = w.toLowerCase().replace(/[^a-z]/g, "");
+  if (!w) return 0;
+  if (w.length <= 3) return 1;
+  w = w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "").replace(/^y/, "");
+  var m = w.match(/[aeiouy]{1,2}/g);
+  return m ? m.length : 1;
+}
+
+function getLim() { return Math.max(8, Math.min(80, +$("lim").value || 25)); }
+function getWpm() { return Math.max(80, Math.min(260, +$("wpm").value || 150)); }
+
+function analyze(text) {
+  var lim = getLim(), sents = [], re = /[^.!?\n]+(?:[.!?]+["’”)\]]*)?/g, m;
+  while ((m = re.exec(text))) {
+    if (m[0].trim()) sents.push({ s: m.index, e: m.index + m[0].length, t: m[0], marks: [], words: [] });
+  }
+  var all = [], syls = 0;
+  sents.forEach(function(se, si) {
+    var wr = /[A-Za-z0-9’']+/g, w;
+    while ((w = wr.exec(se.t))) {
+      var o = { w: w[0].toLowerCase(), s: w.index, e: w.index + w[0].length, si: si };
+      se.words.push(o);
+      all.push(o);
+      syls += syl(w[0]);
+    }
+    se.long = se.words.length > lim;
+    var cand = [], mm;
+    function run(rx, type, chk) {
+      rx.lastIndex = 0;
+      while ((mm = rx.exec(se.t))) {
+        if (chk && !chk(mm[0])) continue;
+        cand.push({ type: type, s: mm.index, e: mm.index + mm[0].length });
+      }
+    }
+    run(passRe, "passive", function(x) { return !/\b(?:indeed|speed|need|bleed|feed)$/i.test(x); });
+    run(fillRe, "filler");
+    run(weakRe, "weak");
+    se.cand = cand;
+  });
+
+  // Repeated 3-word phrases (not all stop words)
+  var seen = {};
+  all.forEach(function(a, i) {
+    var g = all.slice(i, i + 3);
+    if (g.length < 3 || g.some(function(x) { return x.si !== a.si; })) return;
+    if (g.every(function(x) { return STOP.indexOf(x.w) > -1; })) return;
+    var k = g.map(function(x) { return x.w; }).join(" ");
+    (seen[k] = seen[k] || []).push(i);
+  });
+  Object.keys(seen).forEach(function(k) {
+    if (seen[k].length > 1) {
+      seen[k].forEach(function(i) {
+        var a = all[i], c = all[i + 2];
+        sents[a.si].cand.push({ type: "repeat", s: a.s, e: c.e });
+      });
+    }
+  });
+
+  // Same content word (len >= 4) repeated within 8 words in same sentence
+  all.forEach(function(a, i) {
+    if (a.w.length < 4 || STOP.indexOf(a.w) > -1) return;
+    for (var j = Math.max(0, i - 8); j < i; j++) {
+      if (all[j].si === a.si && all[j].w === a.w) {
+        sents[a.si].cand.push({ type: "repeat", s: a.s, e: a.e });
+        break;
+      }
+    }
+  });
+
+  var counts = { filler: 0, repeat: 0, weak: 0, passive: 0, long: 0 };
+  sents.forEach(function(se) {
+    se.cand.sort(function(a, b) { return PRI.indexOf(a.type) - PRI.indexOf(b.type) || a.s - b.s; });
+    se.cand.forEach(function(c) {
+      if (!se.marks.some(function(x) { return c.s < x.e && c.e > x.s; })) {
+        se.marks.push(c);
+        counts[c.type]++;
+      }
+    });
+    se.marks.sort(function(a, b) { return a.s - b.s; });
+    if (se.long) counts.long++;
+  });
+
+  // Narrative Rhythm Monotony Hint: detect runs of 3+ consecutive sentences within +/- 3 words
+  var monoIndices = {}, monoRuns = 0;
+  for (var i = 0; i <= sents.length - 3; i++) {
+    var lens = [sents[i].words.length, sents[i + 1].words.length, sents[i + 2].words.length];
+    if (Math.min.apply(null, lens) >= 5 && Math.max.apply(null, lens) - Math.min.apply(null, lens) <= 3) {
+      if (!monoIndices[i]) monoRuns++;
+      monoIndices[i] = monoIndices[i + 1] = monoIndices[i + 2] = true;
+    }
+  }
+  sents.forEach(function(se, idx) { se.mono = !!monoIndices[idx]; });
+
+  var W = all.length, S = sents.length, wps = S ? W / S : 0, spw = W ? syls / W : 0;
+  return {
+    sents: sents, counts: counts, W: W, S: S,
+    avgWps: wps, monoRuns: monoRuns,
+    fre: W ? 206.835 - 1.015 * wps - 84.6 * spw : null,
+    grade: W ? 0.39 * wps + 11.8 * spw - 15.59 : null,
+    lim: lim
+  };
+}
+
+function renderHighlights(text, d) {
+  var out = "", pos = 0;
+  d.sents.forEach(function(se) {
+    out += esc(text.slice(pos, se.s));
+    var lTip = "Long sentence (" + se.words.length + " words). Split it or trim it so you can say it in one breath.";
+    out += se.long ? '<span class="long" tabindex="0" role="button" data-type="long" data-snip="' + esc(se.t.trim().slice(0, 48)) + '" data-tip="' + esc(lTip) + '">' : "<span>";
+    var p = 0;
+    se.marks.forEach(function(m) {
+      var snip = se.t.slice(m.s, m.e);
+      out += esc(se.t.slice(p, m.s)) +
+        '<mark class="' + m.type + '" tabindex="0" role="button" data-type="' + m.type + '" data-snip="' + esc(snip) + '" data-tip="' + esc(TIPS[m.type]) + '">' +
+        esc(snip) + "</mark>";
+      p = m.e;
+    });
+    out += esc(se.t.slice(p)) + "</span>";
+    pos = se.e;
+  });
+  return out + esc(text.slice(pos));
+}
+
+function formatTime(sec) {
+  sec = Math.max(0, Math.round(sec));
+  return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2);
+}
+
+function update() {
+  var text = ed.value, d = analyze(text);
+  data = d;
+  var wpm = getWpm(), sec = Math.round(d.W / wpm * 60);
+  var timeStr = formatTime(sec);
+
+  // Slate pill in Write view
+  $("slate-text").textContent = (d.W ? "DRAFT" : "EMPTY") + " · " + d.W + " word" + (d.W === 1 ? "" : "s") + " · " + timeStr;
+
+  // Polish stats & empty state
+  var hasText = d.W > 0;
+  $("polish-empty").hidden = hasText;
+  $("polish-content").hidden = !hasText;
+
+  rev.innerHTML = renderHighlights(text, d);
+  Object.keys(d.counts).forEach(function(k) { $("n-" + k).textContent = d.counts[k]; });
+  var totalFlags = d.counts.filler + d.counts.repeat + d.counts.weak + d.counts.passive + d.counts.long;
+  $("flag-total").textContent = totalFlags;
+  $("flag-verdict").textContent = !hasText ? "Ready to review"
+    : totalFlags === 0 ? "Clean draft — ready to read aloud"
+    : totalFlags <= 5 ? "A few quick trims will sharpen it"
+    : totalFlags <= 12 ? "Good shape; tighten the flagged spots"
+    : "Lots to trim — cut filler and split long lines first";
+
+  $("p-wc").textContent = d.W;
+  $("p-tm").textContent = timeStr;
+  $("p-sc").textContent = d.S;
+  $("p-avg").textContent = d.S ? d.avgWps.toFixed(1) : "0";
+  $("p-lim-label").textContent = d.lim;
+
+  if (d.fre === null) {
+    $("fre").textContent = "–";
+    $("fre-verdict").textContent = "Paste text to begin";
+    $("p-gr").textContent = "–";
+  } else {
+    var f = Math.max(0, Math.min(100, Math.round(d.fre)));
+    $("fre").textContent = f;
+    $("fre-verdict").textContent = f >= 80 ? "Very easy to say aloud" : f >= 60 ? "Conversational" : f >= 40 ? "Dense, may trip you up" : "Hard to follow aloud";
+    $("p-gr").textContent = Math.max(0, d.grade).toFixed(1);
+  }
+
+  // Sentence-length chart
+  $("chart").innerHTML = d.sents.map(function(s, i) {
+    var n = s.words.length;
+    var cls = "chart-bar" + (s.long ? " over" : (s.mono ? " mono" : ""));
+    return '<button type="button" class="' + cls + '" style="height:' + Math.max(8, Math.min(100, n / 40 * 100)) + '%" data-si="' + i + '" data-nw="' + n + '" aria-label="Sentence ' + (i + 1) + ': ' + n + ' words' + (s.long ? ', over limit' : '') + '"></button>';
+  }).join("");
+
+  var rn = $("rhythm-note");
+  if (d.S >= 3) {
+    rn.hidden = false;
+    if (d.monoRuns > 0) {
+      rn.className = "rhythm-note";
+      rn.textContent = "Rhythm note: " + d.monoRuns + " run" + (d.monoRuns > 1 ? "s" : "") + " of 3+ sentences have nearly the same length (amber bars). Mix a short punchy beat with a longer line so your scene breathes.";
+    } else {
+      rn.className = "rhythm-note good";
+      rn.textContent = "Rhythm note: Good sentence variety — short punches and longer beats are nicely balanced.";
+    }
+  } else {
+    rn.hidden = true;
+  }
+
+  // Autosave safely
+  STORE.set("polishpass-draft", text);
+  STORE.set("polishpass-lim", String(d.lim));
+  STORE.set("polishpass-wpm", String(wpm));
+
+  if (currentView === "hook") renderHook();
+}
+
+/* ==========================================================================
+   3. NAVIGATION, MODALS & EXPANDABLES
+   ========================================================================== */
+var currentView = "write";
+function showView(name) {
+  currentView = name;
+  ["write", "polish", "hook", "crew"].forEach(function(v) {
+    $("view-" + v).hidden = (v !== name);
+  });
+  document.querySelectorAll("[data-nav]").forEach(function(b) {
+    if (b.getAttribute("data-nav") === name) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  if (name === "polish") update();
+  if (name === "hook") { update(); renderHook(); }
+  if (name === "crew") openGuide();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.querySelectorAll("[data-nav]").forEach(function(b) {
+  b.addEventListener("click", function() { showView(b.getAttribute("data-nav")); });
+});
+document.addEventListener("click", function(e) {
+  var g = e.target.closest("[data-goto]");
+  if (g) showView(g.getAttribute("data-goto"));
+  var exp = e.target.closest("[data-expand]");
+  if (exp) {
+    var target = $(exp.getAttribute("data-expand"));
+    var willOpen = target.hidden;
+    target.hidden = !willOpen;
+    exp.setAttribute("aria-expanded", willOpen ? "true" : "false");
+  }
+});
+
+/* Modal open / close with Escape + return focus */
+var lastFocus = null;
+function openModal(id) {
+  lastFocus = document.activeElement;
+  $(id).hidden = false;
+  var focusTarget = $(id).querySelector("button, [tabindex], input, select");
+  if (focusTarget) focusTarget.focus();
+}
+function closeModal(id) {
+  $(id).hidden = true;
+  if (id === "modal-rehearse") stopMic();
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+document.querySelectorAll("[data-close]").forEach(function(b) {
+  b.addEventListener("click", function() { closeModal(b.getAttribute("data-close")); });
+});
+document.querySelectorAll(".sheet-backdrop").forEach(function(bg) {
+  bg.addEventListener("click", function(e) {
+    if (e.target === bg) closeModal(bg.id);
+  });
+});
+document.addEventListener("keydown", function(e) {
+  if (e.key === "Escape") {
+    ["modal-settings", "modal-shotlist", "modal-rehearse"].forEach(function(id) {
+      if (!$(id).hidden) closeModal(id);
+    });
+  }
+  // Keyboard shortcuts inside Table-read mode
+  if (!$("modal-rehearse").hidden && !$("reh-one-view").hidden && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+    if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); stepBeat(1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); stepBeat(-1); }
+  }
+});
+
+$("mob-settings").addEventListener("click", function() { openModal("modal-settings"); });
+$("desk-settings").addEventListener("click", function() { openModal("modal-settings"); });
+
+/* Write view actions */
+ed.addEventListener("input", update);
+$("lim").addEventListener("input", update);
+$("wpm").addEventListener("input", update);
+
+function loadSample(goPolish) {
+  ed.value = SAMPLE_SCRIPT;
+  update();
+  toast("Sample script loaded");
+  if (goPolish) showView("polish");
+}
+$("btn-sample").addEventListener("click", function() { loadSample(false); });
+$("polish-sample").addEventListener("click", function() { loadSample(true); });
+$("hook-sample").addEventListener("click", function() { loadSample(false); renderHook(); });
+$("reh-sample").addEventListener("click", function() { loadSample(false); openRehearse(); });
+
+/* Clear with in-page confirmation (never confirm()) */
+$("btn-clear").addEventListener("click", function() {
+  if (!ed.value.trim()) { toast("Already empty"); return; }
+  $("clear-confirm").hidden = false;
+  $("clear-cancel").focus();
+});
+$("clear-cancel").addEventListener("click", function() {
+  $("clear-confirm").hidden = true;
+  $("btn-clear").focus();
+});
+$("clear-yes").addEventListener("click", function() {
+  ed.value = "";
+  $("clear-confirm").hidden = true;
+  update();
+  toast("Script cleared");
+  ed.focus();
+});
+$("write-go-polish").addEventListener("click", function() { showView("polish"); });
+$("btn-check-script").addEventListener("click", function() {
+  update();
+  var t = +$("flag-total").textContent;
+  toast(t ? "Checked — " + t + " flag" + (t === 1 ? "" : "s") + " found" : "Checked — clean script!");
+});
+
+/* Polish highlight click / keyboard inspect */
+function showTipFromEl(el) {
+  if (!el) return;
+  var type = el.getAttribute("data-type");
+  var snip = el.getAttribute("data-snip") || "";
+  var tip = el.getAttribute("data-tip") || "";
+  $("tip-content").innerHTML =
+    '<span class="tip-badge ' + esc(type) + '">' + esc(LABELS[type] || type) + '</span>' +
+    (snip ? '<span class="tip-snippet">“' + esc(snip) + (snip.length >= 48 ? "…" : "") + '”</span>' : "") +
+    '<div style="margin-top:4px;color:var(--ink)">' + esc(tip) + '</div>';
+}
+rev.addEventListener("click", function(e) {
+  var el = e.target.closest("[data-tip]");
+  if (el) showTipFromEl(el);
+});
+rev.addEventListener("keydown", function(e) {
+  if (e.key === "Enter" || e.key === " ") {
+    var el = e.target.closest("[data-tip]");
+    if (el) { e.preventDefault(); showTipFromEl(el); }
+  }
+});
+
+/* Chart bar click */
+$("chart").addEventListener("click", function(e) {
+  var b = e.target.closest("[data-si]");
+  if (!b) return;
+  var i = +b.getAttribute("data-si"), nw = +b.getAttribute("data-nw");
+  $("chart-readout").textContent = "Sentence " + (i + 1) + ": " + nw + " word" + (nw === 1 ? "" : "s") + (nw > getLim() ? " — over your limit of " + getLim() + "." : ".");
+});
+
+/* Flag toggle chips */
+document.querySelectorAll("[data-toggle]").forEach(function(btn) {
+  btn.addEventListener("click", function() {
+    var t = btn.getAttribute("data-toggle");
+    var next = btn.getAttribute("aria-pressed") !== "true";
+    btn.setAttribute("aria-pressed", next ? "true" : "false");
+    rev.classList.toggle("hide-" + t, !next);
+  });
+});
+
+/* ==========================================================================
+   4. HOOK TEST (Original 9 Checks + Mass Appeal + Cinema Check + Ranker)
+   ========================================================================== */
+var EMO = /\b(?:lose|losing|lost|waste|wasting|mistake|mistakes|risk|cost|costing|fail|failing|afraid|scary|regret|painful|love|hate|fear|win|free|finally|shocking|amazing|stress|broke|proud)\b/i;
+var WARM = /^\W*(?:so|hey|hi|hello|um|uh|what[’']s up|welcome|today i|in this video|in today|before we|my name is|let[’']s (?:get|jump|dive))\b/i;
+var HK = [
+  { k: "Opens a curiosity gap", w: 18, re: /\?|\b(?:secret|nobody|no one|truth|why|what happens|here[’']s what|the real reason|hidden|turns out)\b/i, why: "An unanswered question creates an information gap the brain wants to close.", fix: "Ask a question or hint at a reveal you don’t answer yet." },
+  { k: "Speaks to “you”", w: 14, re: /\b(?:you|your|you[’']re|you[’']ll|you[’']ve)\b/i, why: "People pay more attention to what feels personally relevant.", fix: "Address the viewer directly: what is in it for “you”?" },
+  { k: "Uses a specific number", w: 12, re: /\d|\b(?:two|three|four|five|six|seven|ten)\b/i, why: "Concrete figures feel credible and easy to picture.", fix: "Swap vague words for a number: “3 mistakes”, “in 10 seconds”." },
+  { k: "Raises stakes or emotion", w: 14, re: EMO, why: "Loss and strong feelings grab attention faster than neutral facts.", fix: "Say what the viewer could lose or gain." },
+  { k: "Interrupts a pattern", w: 12, re: /\b(?:stop|wrong|myth|never|don[’']t|worst|lie|lies|ruin|ruining|dangerous|unpopular|ignore|quit)\b/i, why: "A contrarian or surprising claim breaks the autopilot of scrolling.", fix: "Challenge a common belief or give an instruction that stops them." },
+  { k: "Makes a clear promise", w: 12, re: /\b(?:how to|learn|will|by the end|in \d+|without|so you can|fix|build|steps?|show you)\b/i, why: "People stay when they know what payoff is coming.", fix: "State the result they will get and roughly when." },
+  { k: "Pulls with a story", w: 8, re: /\bI (?:was|had|got|lost|found|tried|spent|made|watched|failed)\b|\bwhen I\b|\blast (?:year|week|night|month)\b|\bone day\b/i, why: "Stories start an open loop: what happened next?", fix: "Start mid-moment: “Last year I…”." },
+  { k: "First sentence is short", w: 10, f: function(t) { return t.split(/[.!?]/)[0].trim().split(/\s+/).length <= 18; }, why: "A short opener is processed in one glance.", fix: "Cut the first sentence to 18 words or fewer." },
+  { k: "Skips the warm-up", w: 20, f: function(t) { return !WARM.test(t); }, why: "You open with the point, so there is nothing to skip.", fix: "Delete greetings and “today I want to talk about”. Start at the hook." }
+];
+
+function scoreHook(t) {
+  var got = 0, tot = 0;
+  var res = HK.map(function(h) {
+    var ok = h.f ? h.f(t) : h.re.test(t);
+    tot += h.w;
+    if (ok) got += h.w;
+    return { h: h, ok: ok };
+  });
+  return { score: Math.round(got / tot * 100), res: res };
+}
+function mass(t) {
+  var ws = t.match(/[A-Za-z’']+/g) || [];
+  if (!ws.length) return 0;
+  var sn = (t.match(/[^.!?]+[.!?]*/g) || [t]).length, sy = 0, poly = 0;
+  ws.forEach(function(w) { var c = syl(w); sy += c; if (c >= 3) poly++; });
+  var g = 0.39 * ws.length / sn + 11.8 * sy / ws.length - 15.59;
+  var p = clamp01((12 - g) / 6) * 35 + clamp01(1 - poly / ws.length / 0.25) * 20;
+  if (/\b(?:you|your|we|our|us)\b/i.test(t)) p += 15;
+  if (EMO.test(t)) p += 10;
+  if (/\b(?:everyone|everybody|anyone|people|most|millions|we|all of us)\b/i.test(t)) p += 10;
+  if (!/\b[A-Z]{3,}\b/.test(t)) p += 10;
+  return Math.round(p);
+}
+function hookText() {
+  var d = data;
+  if (!d || !d.sents.length) return "";
+  var n = 0, end = d.sents[0].e;
+  for (var i = 0; i < d.sents.length && i < 3; i++) {
+    end = d.sents[i].e;
+    n += d.sents[i].words.length;
+    if (n >= 25) break;
+  }
+  return ed.value.slice(d.sents[0].s, end).trim();
+}
+function verdict(s) {
+  return s >= 75 ? "Strong hook" : s >= 50 ? "Workable — tighten the missed checks" : "Weak — viewers may leave early";
+}
+
+function renderHook() {
+  var h = hookText();
+  $("hook-empty").hidden = !!h;
+  $("hook-content").hidden = !h;
+  if (!h) return;
+
+  var r = scoreHook(h), m = mass(h), wpm = getWpm(), ws = h.split(/\s+/);
+  var w3 = Math.max(1, Math.round(wpm * 3 / 60)), w10 = Math.max(1, Math.round(wpm * 10 / 60));
+
+  $("hk-hear").innerHTML =
+    '<div class="hear-grid">' +
+      '<div class="quote-card"><div class="meta">First 3 seconds · ~' + w3 + ' words</div><blockquote>' + esc(ws.slice(0, w3).join(" ")) + (ws.length > w3 ? "…" : "") + '</blockquote></div>' +
+      '<div class="quote-card"><div class="meta">By 10 seconds · ~' + w10 + ' words</div><blockquote>' + esc(ws.slice(0, w10).join(" ")) + (ws.length > w10 ? "…" : "") + '</blockquote></div>' +
+    '</div>';
+
+  $("hk-num").textContent = r.score;
+  $("hk-verdict").textContent = verdict(r.score);
+  $("mass-num").textContent = m;
+  $("mass-verdict").textContent = m >= 70 ? "Easy for a broad audience" : m >= 45 ? "Fine for a niche, harder for everyone" : "Too heavy for a general audience";
+
+  $("hk-checklist").innerHTML = r.res.map(function(x) {
+    return '<li class="check-item">' +
+      '<span class="check-tag ' + (x.ok ? "ok" : "no") + '">' + (x.ok ? "✓ PASS" : "✕ MISS") + '</span>' +
+      '<div class="check-body"><strong>' + esc(x.h.k) + '</strong><span>' + esc(x.ok ? x.h.why : x.h.fix) + '</span></div>' +
+    '</li>';
+  }).join("");
+
+  // Alternative hook comparison
+  var alts = $("alt").value.split("\n").map(function(s) { return s.trim(); }).filter(Boolean);
+  if (!alts.length) { $("hk-cmp").innerHTML = ""; return; }
+  var rows = [{ l: "Current script opening", t: h }].concat(alts.map(function(a) { return { l: "", t: a }; }));
+  rows.forEach(function(x) { x.s = scoreHook(x.t).score; x.m = mass(x.t); });
+  rows.sort(function(a, b) { return b.s - a.s; });
+  $("hk-cmp").innerHTML = '<div class="stat-label" style="margin-bottom:6px">Ranking</div>' + rows.map(function(x) {
+    return '<div class="rank-row">' +
+      '<div class="rank-score">' + x.s + '<small>/100</small></div>' +
+      '<div>' +
+        (x.l ? '<span class="rank-label">' + esc(x.l) + '</span><br>' : "") +
+        '<span style="font-size:15px">' + esc(x.t) + '</span>' +
+        '<div class="rank-meter"><span style="width:' + x.s + '%"></span></div>' +
+        '<span style="font-size:12.5px;color:var(--graphite)">Mass appeal ' + x.m + '/100</span>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+
+$("btn-test-hook").addEventListener("click", function() {
+  renderHook();
+  toast("Hook score: " + $("hk-num").textContent + "/100");
+});
+$("alt").addEventListener("input", renderHook);
+
+/* First-frame cinema checks saved safely */
+var cinemaState = {};
+try { cinemaState = JSON.parse(STORE.get("polishpass-cinema", "{}")) || {}; } catch (e) {}
+function syncCinema() {
+  var c = 0;
+  document.querySelectorAll("[data-cinema]").forEach(function(cb) {
+    var k = cb.getAttribute("data-cinema");
+    cb.checked = !!cinemaState[k];
+    if (cb.checked) c++;
+    cb.addEventListener("change", function() {
+      cinemaState[k] = cb.checked;
+      STORE.set("polishpass-cinema", JSON.stringify(cinemaState));
+      var n = 0;
+      document.querySelectorAll("[data-cinema]").forEach(function(x) { if (x.checked) n++; });
+      $("cinema-count").textContent = n + " of 3 checked";
+    });
+  });
+  $("cinema-count").textContent = c + " of 3 checked";
+}
+syncCinema();
+
+/* ==========================================================================
+   5. CREW GUIDE (Original 6 Crew Members, Advice & Keyword Routing)
+   ========================================================================== */
+var M = {
+  tense: { frame: "Stay tight and slightly off-centre. Crowd the frame and hold shots a beat longer than feels comfortable.", move: "A slow push-in, or handheld with small controlled drift. No big sweeping moves.", light: "High contrast: one hard source and deep shadows. Let half the face fall into darkness.", color: "Cool and desaturated, with one warm point (a lamp) as the only comfort.", sound: "Cut the music. Use ticking, breathing and fridge hum, then a sudden silence before the key moment.", cut: "Short, uneven rhythm, then hold one shot too long. Cut late on the reaction.", set: "Cramped or cluttered spaces: hallways, doorways, mirrors." },
+  warm: { frame: "Eye-level medium shots with breathing room. Put two people in one frame to show closeness.", move: "Locked off, or a gentle slow slide, always motivated by a person.", light: "Soft window light, or a lamp bounced off a wall. Low contrast and flattering.", color: "Warm woods, yellows and soft greens. Avoid cold blue.", sound: "Natural room sound, with a light acoustic or piano bed that stays quiet under speech.", cut: "Relaxed rhythm. Let laughs and pauses finish before you cut.", set: "Lived-in kitchens and living rooms, or golden-hour outdoors." },
+  sad: { frame: "Wide and still. Keep the person small in the frame and move closer only at the emotional peak.", move: "Static. If you must move, use one slow pull-back at the end.", light: "Dim, soft, window-only light. Let the room feel empty and underexpose slightly.", color: "Muted blues and greys with little saturation.", sound: "Silence and room tone first, then one sparse piano or drone note that enters late.", cut: "Slow rhythm. Hold on the silence after the line.", set: "Empty chairs, a half-packed room, rain on a window." },
+  funny: { frame: "Wide, flat and locked off so the joke and the reaction both stay in frame.", move: "None. Comedy needs clear, steady staging.", light: "Bright, even and high key. No dramatic shadows.", color: "Bright and saturated, with a clear colour for each character.", sound: "Clean dialogue, small sound gags, and no music during the punchline.", cut: "Quick and tight. Cut to the reaction late and never cut away from the punchline.", set: "Everyday places made absurd by one wrong object." },
+  eerie: { frame: "Symmetrical doorways, deep space behind the subject, low or very high angles.", move: "A push-in so slow the audience barely notices it.", light: "Practical lights only, with dark corners and one motivated tint (green fluorescent, red exit sign).", color: "Cold greens and teals, plus one wrong colour that doesn’t belong.", sound: "A low drone, distant sounds, and room tone that goes slightly too quiet.", cut: "Long takes that make the viewer scan the frame. Cut on an empty frame.", set: "Corridors, stairwells, empty offices: anywhere with echo." }
+};
+
+function lightAdd(c) {
+  return c.time === "day"
+    ? (c.place === "indoors"
+      ? "Shoot beside a big window with the subject facing it. Turn off ceiling lights and bounce fill with a white sheet or foam board."
+      : "Shoot in open shade or at golden hour, never in noon sun. Use a white sheet or reflector to soften shadows.")
+    : (c.place === "indoors"
+      ? "Use practical lamps and string lights, with one warm bulb low in the frame. Keep shutter near 1/50 and add light before you raise ISO."
+      : "Stand near streetlights or shop windows and let the background fall to black. Use a tripod and lock exposure so it doesn’t pump.");
+}
+function ppl(c) {
+  return c.people === 1
+    ? "With one person you can often shoot from a single setup, so spend your time on one beautiful frame."
+    : c.people === 2
+      ? "With two people, shoot each person’s coverage separately: a wide for both, then each one’s medium and close-up."
+      : "With three or more, shoot a wide master first, then singles, and keep everyone’s eyelines consistent.";
+}
+function meNote(c) {
+  return c.act ? "\n\nYou’re in front of the camera too: lock the frame, put tape marks on the floor, do a test take and check it on the screen before the real ones." : "";
+}
+
+var TEAM = [
+  { id: "dp", name: "Mara", role: "Cinematographer", bg: "#E9DDD3", fg: "#5C3528", init: "M",
+    hi: function(c) { return "I’m Mara, your cinematographer. For a " + c.mood + " scene, my first call: " + M[c.mood].frame; },
+    topics: [
+      { q: "Which shots do I need?", kw: /shot|list|cover|frame|angle|wide|close/i, a: function(c) { return "Shot list for a " + c.mood + " scene:\n1. Wide master to set the space.\n2. Medium on each person.\n3. Close-up for the key line or reaction.\n4. One insert of a meaningful object.\n5. One cutaway (hands, window, clock) to rescue the edit.\n\n" + M[c.mood].frame + "\n\n" + ppl(c) + meNote(c); } },
+      { q: "How should the camera move?", kw: /move|handheld|tripod|dolly|pan|zoom/i, a: function(c) { return M[c.mood].move + "\n\nSolo rule: if you can’t repeat the move exactly, lock it off. A tripod beats handheld when you’re alone."; } },
+      { q: "Camera settings", kw: /setting|fps|shutter|iso|focus|exposure|phone|lens/i, a: function() { return "Shoot 24 or 25 fps with the shutter about double the frame rate (1/50). Use the lowest ISO that works and lock exposure and focus so they don’t drift between takes. Shoot horizontal at the highest resolution and wipe the lens. On a phone, use the main camera, not the ultrawide, especially in low light."; } },
+      { q: "Framing myself on camera", kw: /myself|actor|act|selfie|self/i, a: function() { return "Lock the frame first. Mark your spot with tape, rehearse the move with a stand-in object, and review each take on the flip screen. Leave extra headroom, since you can crop later but can’t add."; } }
+    ]
+  },
+  { id: "gaf", name: "Jonas", role: "Lighting", bg: "#EFE5C7", fg: "#5C470D", init: "J",
+    hi: function(c) { return "I’m Jonas, I look after light. For a " + c.mood + " scene: " + M[c.mood].light; },
+    topics: [
+      { q: "Light it with what I have", kw: /light|lamp|window|bright|dark|shadow|night/i, a: function(c) { return lightAdd(c) + "\n\n" + M[c.mood].light; } },
+      { q: "Make it look moody", kw: /mood|colou?r|tone|grade|look|cinematic/i, a: function(c) { return M[c.mood].color + "\n\n" + M[c.mood].light; } },
+      { q: "Fix ugly lighting", kw: /ugly|flat|harsh|noisy|grain|fix/i, a: function() { return "Harsh: diffuse it with a white sheet. Flat: switch off overhead lights and use one side source. Noisy: add more light instead of raising ISO. Mixed colours: turn off one kind of bulb so everything matches."; } }
+    ]
+  },
+  { id: "snd", name: "Ines", role: "Sound", bg: "#D4E5E2", fg: "#1D5148", init: "I",
+    hi: function(c) { return "I’m Ines, sound. Bad audio ruins good pictures. For a " + c.mood + " scene: " + M[c.mood].sound; },
+    topics: [
+      { q: "Record clean dialogue", kw: /dialogue|voice|mic|record|audio|clean|speech/i, a: function(c) { return "Put the mic 20 to 30 cm from the mouth, out of frame, or clip a lav on the actor. Close windows and switch off the fridge and fans. Clap once at the start of each take so you can sync later, wear headphones, and keep peaks around −12 dB." + (c.act ? "\n\nActing solo: clip a lav on yourself and record to a phone in your pocket." : ""); } },
+      { q: "Room tone and ambience", kw: /room|tone|ambience|background|noise|foley/i, a: function(c) { return "Record 30 seconds of silence in every location with everyone still. Add footsteps, doors and cloth sounds afterwards.\n\n" + M[c.mood].sound; } },
+      { q: "Music or silence?", kw: /music|score|silence|song|track/i, a: function(c) { return M[c.mood].sound + "\n\nRule of thumb: if the scene works without music, leave it out."; } }
+    ]
+  },
+  { id: "edt", name: "Theo", role: "Editor", bg: "#DEDAEF", fg: "#3F326F", init: "T",
+    hi: function(c) { return "I’m Theo, the editor. I tell you what to shoot so I can cut it. For a " + c.mood + " scene: " + M[c.mood].cut; },
+    topics: [
+      { q: "What coverage do I need?", kw: /coverage|enough|need|extra|cutaway/i, a: function(c) { return "Start each take 5 seconds before the action and let it run 5 seconds after. Shoot one cutaway per scene and one wide you can always fall back on. Do the key line twice at different sizes, one wide and one close.\n\n" + ppl(c); } },
+      { q: "Pacing the cut", kw: /pace|pacing|rhythm|slow|fast|cut|trim|length/i, a: function(c) { return M[c.mood].cut + "\n\nTrim the first and last second of most shots. Each shot has to earn its place."; } },
+      { q: "Fix problems in the edit", kw: /mistake|problem|continuity|bad|error|save|wrong/i, a: function() { return "Continuity slip: cut away to a reaction or an insert. Weak line: cut it. Noisy audio: glue it with room tone and sound design. Slow scene: trim the starts of shots, not the middle."; } }
+    ]
+  },
+  { id: "prd", name: "Priya", role: "Production design", bg: "#F2DDD5", fg: "#6D3324", init: "P",
+    hi: function(c) { return "I’m Priya, production design. For a " + c.mood + " scene I’d look for: " + M[c.mood].set; },
+    topics: [
+      { q: "Choose a location", kw: /location|where|place|room|house|street|set\b/i, a: function(c) { return M[c.mood].set + "\n\nPick somewhere you control: quiet, with natural light and power nearby. Visit at your shooting time and photograph it from where the camera will sit. " + (c.place === "indoors" ? "Clap your hands to check for echo. Hard rooms need blankets." : "Check the sun’s path, the noise, and whether you need permission."); } },
+      { q: "Props and colours", kw: /prop|colou?r|costume|wardrobe|object|clothes/i, a: function(c) { return M[c.mood].color + "\n\nUse three meaningful props at most and clear everything else out of frame. For costume, wear solid colours and avoid logos and fine stripes."; } },
+      { q: "Keep it cheap", kw: /cheap|budget|money|free|diy|cost/i, a: function() { return "Use your own home, borrow props, use lamps as lights, a bedsheet as diffusion, a blanket for sound and a piece of white card as a bounce. If you spend money anywhere, spend it on audio before the camera."; } }
+    ]
+  },
+  { id: "prod", name: "Sam", role: "Producer", bg: "#DCE4D9", fg: "#2C4828", init: "S",
+    hi: function() { return "I’m Sam, the producer. You’re a crew of one, so my rule is simple: shoot by setup, not in story order. Ask me for a plan."; },
+    topics: [
+      { q: "Plan one shooting day", kw: /plan|schedule|day|time|hours|when/i, a: function(c) { return "Solo day plan:\n1. Morning: set up the location, test audio, place props.\n2. Shoot the wide master first.\n3. Then medium shots, then close-ups, then inserts.\n4. Record 30 seconds of room tone.\n5. Back up the footage before you leave.\n\nAllow 45 to 60 minutes per setup when working alone. A 3-minute film is realistic at 6 to 8 setups." + (c.people > 1 ? " With " + c.people + (c.people > 2 ? "+" : "") + " people on screen, add time for each person’s coverage." : ""); } },
+      { q: "Shot order when I’m alone", kw: /order|sequence|reset|sort|alone|solo/i, a: function() { return "Group shots by location, then by light, then by lens. Do all the wides, then all the close-ups. Keep a numbered shot list and tick each one off. Don’t shoot in story order."; } },
+      { q: "Checklist before I roll", kw: /checklist|ready|before|battery|storage|backup/i, a: function() { return "Battery full and a spare. Storage cleared. Lens wiped. Phone on airplane mode and Do Not Disturb. Exposure and focus locked. Audio levels checked. Clap once. Roll 5 seconds before the action and hold 5 seconds after."; } }
+    ]
+  }
+];
+
+var setupState = { mood: "tense", place: "indoors", time: "day", people: 1, act: false };
+var curCrew = null, convo = {};
+
+function findCrew(id) { return TEAM.filter(function(t) { return t.id === id; })[0]; }
+function ctx() { return { mood: setupState.mood, place: setupState.place, time: setupState.time, people: +setupState.people, act: !!setupState.act }; }
+
+function syncSetupChips() {
+  document.querySelectorAll("[data-setup]").forEach(function(grp) {
+    var k = grp.getAttribute("data-setup");
+    var val = k === "act" ? (setupState.act ? "yes" : "no") : String(setupState[k]);
+    grp.querySelectorAll(".pill-btn").forEach(function(btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-val") === val ? "true" : "false");
+    });
+  });
+  updateShotBadge();
+}
+document.querySelectorAll("[data-setup]").forEach(function(grp) {
+  grp.addEventListener("click", function(e) {
+    var btn = e.target.closest("[data-val]");
+    if (!btn) return;
+    var k = grp.getAttribute("data-setup"), v = btn.getAttribute("data-val");
+    setupState[k] = k === "people" ? +v : (k === "act" ? v === "yes" : v);
+    syncSetupChips();
+  });
+});
+
+function pickCrew(id) {
+  curCrew = id;
+  if (!convo[id]) convo[id] = [{ w: findCrew(id).name, t: findCrew(id).hi(ctx()) }];
+  drawGuide();
+}
+function avatarHTML(u) {
+  return '<span class="avatar" style="background:' + u.bg + ';color:' + u.fg + '" aria-hidden="true">' + u.init + '</span>';
+}
+function drawGuide() {
+  var u = findCrew(curCrew);
+  $("g-team").innerHTML = TEAM.map(function(m) {
+    return '<button class="crew-card" type="button" data-crew-id="' + m.id + '" aria-pressed="' + (m.id === curCrew) + '">' +
+      avatarHTML(m) +
+      '<span><span class="crew-name">' + m.name + '</span><span class="crew-role">' + m.role + '</span></span>' +
+    '</button>';
+  }).join("");
+  $("chat-head").innerHTML = avatarHTML(u) + '<div><strong>' + u.name + '</strong><span>' + u.role + ' · ' + setupState.mood + ', ' + setupState.place + ', ' + setupState.time + '</span></div>';
+  var lg = $("g-log");
+  lg.innerHTML = convo[curCrew].map(function(m) {
+    return '<div class="msg' + (m.w === "me" ? " me" : "") + '">' + (m.w === "me" ? "" : "<strong>" + esc(m.w) + "</strong>") + esc(m.t) + '</div>';
+  }).join("");
+  $("g-chips").innerHTML = u.topics.map(function(x, i) {
+    return '<button class="btn" type="button" data-topic="' + i + '">' + esc(x.q) + '</button>';
+  }).join("");
+  lg.scrollTop = lg.scrollHeight;
+}
+function say(q, text) {
+  convo[curCrew].push({ w: "me", t: q }, { w: findCrew(curCrew).name, t: text });
+  drawGuide();
+}
+function askFree() {
+  var q = $("g-in").value.trim();
+  if (!q) return;
+  $("g-in").value = "";
+  var u = findCrew(curCrew), hit = null, other = null;
+  u.topics.forEach(function(x) { if (!hit && x.kw.test(q)) hit = x; });
+  if (hit) { say(q, hit.a(ctx())); return; }
+  TEAM.forEach(function(m) {
+    if (m !== u) m.topics.forEach(function(x) { if (!other && x.kw.test(q)) other = m; });
+  });
+  say(q, other
+    ? "That’s really " + other.name + "’s area (" + other.role + "). Tap their card above and ask again."
+    : "I don’t have a built-in answer for that. Try one of the question chips below, or tap another crew member.");
+}
+function openGuide() {
+  syncSetupChips();
+  if (!curCrew) pickCrew("dp");
+  else drawGuide();
+}
+$("g-team").addEventListener("click", function(e) {
+  var b = e.target.closest("[data-crew-id]");
+  if (b) pickCrew(b.getAttribute("data-crew-id"));
+});
+$("g-chips").addEventListener("click", function(e) {
+  var b = e.target.closest("[data-topic]");
+  if (!b) return;
+  var x = findCrew(curCrew).topics[+b.getAttribute("data-topic")];
+  say(x.q, x.a(ctx()));
+});
+$("g-send").addEventListener("click", askFree);
+$("g-in").addEventListener("keydown", function(e) { if (e.key === "Enter") askFree(); });
+$("btn-ask-crew").addEventListener("click", function() {
+  if (!curCrew) pickCrew("dp");
+  $("g-in").scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(function() { $("g-in").focus(); }, 250);
+});
+
+/* Read from my script (exact original regex logic) */
+$("btn-read-script").addEventListener("click", function() {
+  var raw = ed.value, t = raw.toLowerCase();
+  if (!t.trim()) { $("g-note").textContent = "Write or paste a script first, then I can guess the setup."; toast("Write a script first"); return; }
+  function n(re) { return (t.match(re) || []).length; }
+  var sc = {
+    tense: n(/\b(?:run|chase|gun|knife|scream|hide|panic|danger|threat|fear|deadline|bomb)\b/g),
+    warm: n(/\b(?:love|smile|laugh|hug|home|family|friend|together|dinner|warm)\b/g),
+    sad: n(/\b(?:cry|tears|alone|lost|gone|miss|funeral|goodbye|grief)\b/g),
+    funny: n(/\b(?:joke|funny|haha|silly|prank|ridiculous|awkward|oops)\b/g),
+    eerie: n(/\b(?:shadow|whisper|strange|empty|ghost|creep|fog|corridor|silent)\b/g)
+  };
+  var best = setupState.mood, top = 0;
+  Object.keys(sc).forEach(function(k) { if (sc[k] > top) { top = sc[k]; best = k; } });
+  if (top) setupState.mood = best;
+  setupState.time = /\b(?:night|midnight|moon|dark|evening)\b/.test(t) ? "night" : "day";
+  setupState.place = /\b(?:ext\.|street|park|road|forest|beach|field|outside|garden)\b/.test(t) ? "outdoors" : "indoors";
+  var sp = {};
+  (raw.match(/^\s*[A-Z][A-Z]+\s*:/gm) || []).forEach(function(s) { sp[s.trim()] = 1; });
+  var k = Object.keys(sp).length;
+  if (k) setupState.people = Math.min(3, k);
+  syncSetupChips();
+  if (curCrew) drawGuide();
+  $("g-note").textContent = "Guessed from your script: " + setupState.mood + ", " + setupState.time + ", " + setupState.place + (k ? ", " + Math.min(3, k) + (k > 2 ? "+" : "") + " speaking" : "") + ". Tap any chip to tweak it.";
+  toast("Scene setup updated from script");
+});
+
+/* ==========================================================================
+   6. SHOOT-READY SHOT LIST (Grouped by Setup + Time Estimate + Copy + Print)
+   ========================================================================== */
+var slTicks = {}, customShots = [];
+try { slTicks = JSON.parse(STORE.get("polishpass-sl-ticks", "{}")) || {}; } catch (e) {}
+try { customShots = JSON.parse(STORE.get("polishpass-sl-custom", "[]")) || []; } catch (e) {}
+
+function buildShots(c) {
+  var groups = [
+    {
+      name: "Setup 1 · Establishing / Wide Master",
+      items: [
+        { id: "s1-master", title: "Wide master of the full space", prio: "must", crew: "Mara", tip: M[c.mood].frame + " " + (c.people === 1 ? "With one person, polish this single frame until it sings." : "Anchor the room and keep everyone’s positions clear.") }
+      ]
+    },
+    {
+      name: "Setup 2 · Coverage & Medium Shots",
+      items: c.people === 1
+        ? [{ id: "s2-med1", title: "Medium shot of your subject", prio: "must", crew: "Mara", tip: "Roll 5 seconds before and after the action. " + M[c.mood].move }]
+        : c.people === 2
+          ? [
+              { id: "s2-medA", title: "Medium shot — Person A", prio: "must", crew: "Mara", tip: "Shoot their full run cleanly before moving the camera." },
+              { id: "s2-medB", title: "Medium shot — Person B (reverse angle)", prio: "must", crew: "Mara", tip: "Match lens height and keep eyelines consistent." }
+            ]
+          : [
+              { id: "s2-meds", title: "Medium singles for each speaking character (3+)", prio: "must", crew: "Mara", tip: "Shoot one angle at a time to save reset time alone." },
+              { id: "s2-two", title: "Group two-shot / reaction cluster", prio: "nice", crew: "Theo", tip: "Gives the editor an easy way out of pacing dips." }
+            ]
+    },
+    {
+      name: "Setup 3 · Close-Ups & Emotional Beats",
+      items: [
+        { id: "s3-cu", title: "Close-up for the key line & reaction", prio: "must", crew: "Theo", tip: "Do the key line twice: one wide, one tight. " + M[c.mood].cut }
+      ]
+    },
+    {
+      name: "Setup 4 · Inserts & Edit-Saving Cutaways",
+      items: [
+        { id: "s4-ins", title: "Insert of a meaningful prop / object", prio: "must", crew: "Priya", tip: "Keep frame clean — max three meaningful props. Mood look: " + M[c.mood].set },
+        { id: "s4-cut", title: "Safety cutaway (hands, window, clock, doorway)", prio: "nice", crew: "Theo", tip: "Your #1 insurance policy to hide continuity slips in the edit." }
+      ]
+    },
+    {
+      name: "Setup 5 · Lighting, Look & Acting Solo",
+      items: [
+        { id: "s5-lgt", title: "Lighting & exposure lock check", prio: "must", crew: "Jonas", tip: lightAdd(c) + " Lock focus and exposure (24/25 fps, shutter ~1/50)." }
+      ].concat(c.act ? [
+        { id: "s5-act", title: "Tape marks & solo test take", prio: "must", crew: "Mara", tip: "Put tape on the floor, rehearse with a stand-in object, leave extra headroom, and check the flip screen." }
+      ] : [])
+    },
+    {
+      name: "Setup 6 · Sound & Pre-Wrap Safety",
+      items: [
+        { id: "s6-aud", title: "Dialogue mic check (−12 dB peak) & slate clap", prio: "must", crew: "Ines", tip: "Mic 20–30 cm away or lav clipped on" + (c.act ? " (record into a phone in your pocket)." : ".") + " Close windows, turn off fridge/fans, airplane mode on." },
+        { id: "s6-rt", title: "30 seconds of room tone", prio: "must", crew: "Ines", tip: "Everyone stays silent and still. Saves noisy edits every time." },
+        { id: "s6-bk", title: "Verify footage playback & back up", prio: "must", crew: "Sam", tip: "Check the last take in headphones before breaking down lights." }
+      ]
+    }
+  ];
+
+  if (customShots.length) {
+    groups.push({ name: "Custom Shots", items: customShots.slice() });
+  }
+  return groups;
+}
+
+function updateShotBadge() {
+  var groups = buildShots(ctx());
+  var total = 0;
+  groups.forEach(function(g) { total += g.items.length; });
+  $("sl-badge").textContent = total;
+}
+
+function renderShotList() {
+  var c = ctx(), groups = buildShots(c);
+  var total = 0, done = 0;
+  groups.forEach(function(g) {
+    g.items.forEach(function(it) {
+      total++;
+      if (slTicks[it.id]) done++;
+    });
+  });
+
+  // Setup count estimate (exclude prep/safety group for time calc; Sam's rule: 45-60 min per setup)
+  var cameraSetups = 4 + (c.people > 1 ? 1 : 0) + (customShots.length ? Math.min(2, customShots.length) : 0);
+  var minHrs = (cameraSetups * 0.75).toFixed(1).replace(/\.0$/, "");
+  var maxHrs = cameraSetups;
+
+  $("sl-subtitle").textContent = c.mood[0].toUpperCase() + c.mood.slice(1) + " · " + c.place + " · " + c.time + " · " + (c.people === 3 ? "3+" : c.people) + " person" + (c.people > 1 ? "s" : "") + (c.act ? " · You act" : "");
+  $("sl-progress-text").textContent = done + " of " + total + " shots ticked";
+  $("sl-time-est").textContent = "~" + cameraSetups + " setups · Plan " + minHrs + "–" + maxHrs + " hrs working solo (45–60 min/setup)";
+  $("sl-progress-fill").style.width = (total ? Math.round(done / total * 100) : 0) + "%";
+  $("sl-badge").textContent = total;
+
+  $("sl-list").innerHTML = groups.map(function(g) {
+    return '<div class="sl-group-title">' + esc(g.name) + '</div>' +
+      g.items.map(function(it) {
+        var isDone = !!slTicks[it.id];
+        return '<label class="sl-item' + (isDone ? " done" : "") + '">' +
+          '<input type="checkbox" data-shot-id="' + esc(it.id) + '"' + (isDone ? " checked" : "") + '>' +
+          '<div class="sl-body">' +
+            '<div class="sl-title-row"><span class="sl-title">' + esc(it.title) + '</span>' +
+              '<span class="prio-tag ' + (it.prio === "must" ? "must" : "nice") + '">' + (it.prio === "must" ? "Must-have" : "Nice-to-have") + '</span>' +
+              (it.crew ? '<span style="font-size:11.5px;color:var(--graphite)">· ' + esc(it.crew) + '</span>' : '') +
+            '</div>' +
+            (it.tip ? '<div class="sl-tip">' + esc(it.tip) + '</div>' : '') +
+          '</div>' +
+          (it.custom ? '<button type="button" class="sl-del" data-del-shot="' + esc(it.id) + '" aria-label="Remove custom shot">×</button>' : '') +
+        '</label>';
+      }).join("");
+  }).join("");
+}
+
+$("btn-shotlist").addEventListener("click", function() {
+  renderShotList();
+  openModal("modal-shotlist");
+});
+$("sl-list").addEventListener("change", function(e) {
+  var id = e.target.getAttribute("data-shot-id");
+  if (!id) return;
+  slTicks[id] = e.target.checked;
+  STORE.set("polishpass-sl-ticks", JSON.stringify(slTicks));
+  renderShotList();
+});
+$("sl-list").addEventListener("click", function(e) {
+  var del = e.target.closest("[data-del-shot]");
+  if (!del) return;
+  e.preventDefault();
+  var id = del.getAttribute("data-del-shot");
+  customShots = customShots.filter(function(x) { return x.id !== id; });
+  delete slTicks[id];
+  STORE.set("polishpass-sl-custom", JSON.stringify(customShots));
+  STORE.set("polishpass-sl-ticks", JSON.stringify(slTicks));
+  renderShotList();
+  toast("Custom shot removed");
+});
+$("sl-add-form").addEventListener("submit", function(e) {
+  e.preventDefault();
+  var txt = $("sl-custom-in").value.trim();
+  if (!txt) return;
+  customShots.push({ id: "c-" + Date.now(), title: txt, prio: $("sl-custom-prio").value, crew: "You", tip: "", custom: true });
+  $("sl-custom-in").value = "";
+  STORE.set("polishpass-sl-custom", JSON.stringify(customShots));
+  renderShotList();
+  toast("Shot added to list");
+});
+$("sl-reset").addEventListener("click", function() {
+  slTicks = {};
+  STORE.set("polishpass-sl-ticks", "{}");
+  renderShotList();
+  toast("Checklist ticks reset");
+});
+
+function copyTextSafe(text, okMsg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() { toast(okMsg); }, function() { fallbackCopy(text, okMsg); });
+  } else {
+    fallbackCopy(text, okMsg);
+  }
+}
+function fallbackCopy(text, okMsg) {
+  var ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); toast(okMsg); } catch (e) { toast("Copy blocked — use Print instead"); }
+  document.body.removeChild(ta);
+}
+$("sl-copy").addEventListener("click", function() {
+  var c = ctx(), groups = buildShots(c);
+  var lines = ["POLISH PASS — SHOT LIST (" + c.mood + ", " + c.place + ", " + c.time + ", " + (c.people === 3 ? "3+" : c.people) + "p" + (c.act ? ", acting solo" : "") + ")", ""];
+  groups.forEach(function(g) {
+    lines.push(g.name.toUpperCase());
+    g.items.forEach(function(it) {
+      lines.push((slTicks[it.id] ? "[x] " : "[ ] ") + it.title + " (" + (it.prio === "must" ? "Must-have" : "Nice-to-have") + ")");
+      if (it.tip) lines.push("    - " + it.tip);
+    });
+    lines.push("");
+  });
+  copyTextSafe(lines.join("\n"), "Shot list copied!");
+});
+
+/* ==========================================================================
+   7. PERFORMANCE COACH (Rule-Based Emotion, Tone & Facial Expression Cues)
+   ========================================================================== */
+var CUE_RULES = [
+  { emo: "Urgent / Tense", re: /\b(?:run|stop|now|hurry|wait|quick|fast|danger|hide|fear|scared|afraid|lose|lost|mistake|never|risk|wrong|blood|dead|locked|trap|panic)\b|!/i,
+    tone: "Brisk, clipped, controlled breath", vol: "Firm or tight hushed",
+    face: "Focused eyes, narrowed brow, jaw slightly set. Hold stillness right after the punch word." },
+  { emo: "Warm / Sincere", re: /\b(?:love|heart|home|thank|smile|warm|friend|family|together|always|care|safe|trust|hope|proud|feel|remember|promise)\b/i,
+    tone: "Unhurried, gentle chest voice", vol: "Warm, close and steady",
+    face: "Soft eyes, subtle lift at the corners of the mouth, relaxed shoulders and open chin." },
+  { emo: "Sad / Vulnerable", re: /\b(?:cry|tears|alone|gone|miss|sorry|regret|empty|hurt|pain|goodbye|lost|broken|nothing|can[’']t|never again|cold|quiet|grey)\b/i,
+    tone: "Slow, low energy, let trailing breath land", vol: "Soft — pull the viewer in",
+    face: "Unfocused downward glance before speaking, slightly lowered inner brows, swallow gently on the pause." },
+  { emo: "Curious / Inviting", re: /\?|\b(?:why|what|how|wonder|secret|truth|nobody|no one|turns out|imagine|ever|guess|discover)\b/i,
+    tone: "Slight upward tilt, conversational lean", vol: "Intimate, direct to lens",
+    face: "One subtle brow lift, attentive eye contact, tiny head tilt as if sharing a secret." },
+  { emo: "Eerie / Uneasy", re: /\b(?:shadow|whisper|strange|ghost|fog|dark|night|echo|footsteps|door|corridor|someone|watching|silent|creep|stare)\b/i,
+    tone: "Measured, flat, leave extra air between words", vol: "Low, near-whisper",
+    face: "Wide still eyes, rare blinks, head motionless. Let tension sit on your face for 1 full second." },
+  { emo: "Playful / Sharp", re: /\b(?:funny|haha|joke|silly|ridiculous|awkward|oops|weird|actually|basically|really|literally|wait a second|sure)\b/i,
+    tone: "Light bounce, crisp consonants, wry timing", vol: "Clear and lifted",
+    face: "Glint in the eye, tiny half-smirk right *after* the line — never telegraph the joke early." }
+];
+
+var MOOD_FALLBACK = {
+  tense: { emo: "Controlled / Tense", tone: "Measured, taut pauses", vol: "Focused, low-medium", face: "Steady gaze into lens, minimal blinking, squared posture." },
+  warm: { emo: "Friendly / Grounded", tone: "Easy conversational cadence", vol: "Medium, relaxed", face: "Open brow, natural micro-smile on key nouns, relaxed neck." },
+  sad: { emo: "Reflective / Heavy", tone: "Gentle pace, linger at periods", vol: "Soft and intimate", face: "Soft eyes, slower head movement, let pauses breathe." },
+  funny: { emo: "Dry / Observational", tone: "Flat setup, crisp landing", vol: "Bright, clear", face: "Deadpan stillness until the beat drops, then subtle reaction." },
+  eerie: { emo: "Detached / Still", tone: "Even rhythm, uneasy quiet", vol: "Low, close-mic", face: "Slightly lowered chin, unblinking stare, quiet stillness." }
+};
+
+function computeBeats() {
+  var d = data && data.sents.length ? data : analyze(ed.value);
+  var wpm = getWpm(), tCursor = 0, prevEmo = null;
+  var moodBase = MOOD_FALLBACK[setupState.mood] || MOOD_FALLBACK.warm;
+
+  return d.sents.map(function(se, i) {
+    var txt = se.t.trim();
+    var wc = Math.max(1, se.words.length);
+    var speakSec = wc / wpm * 60;
+
+    // Pause estimate from punctuation
+    var pauseSec = 0.4;
+    if (/\.{3}|…/.test(txt)) pauseSec = 1.0;
+    else if (/\?/.test(txt)) pauseSec = 0.8;
+    else if (/!/.test(txt)) pauseSec = 0.6;
+    else if (/[—–]/.test(txt)) pauseSec = 0.7;
+    if (wc <= 5) pauseSec += 0.3; // Short punch gets extra air
+
+    var start = tCursor;
+    var end = start + speakSec;
+    tCursor = end + pauseSec;
+
+    var hit = null;
+    for (var r = 0; r < CUE_RULES.length; r++) {
+      if (CUE_RULES[r].re.test(txt)) { hit = CUE_RULES[r]; break; }
+    }
+    var emo = hit ? hit.emo : moodBase.emo;
+    var tone = hit ? hit.tone : moodBase.tone;
+    var vol = hit ? hit.vol : moodBase.vol;
+    var face = hit ? hit.face : moodBase.face;
+
+    // Detect punctuation phrasing tip
+    var deliveryExtra = "";
+    if (/\.{3}|…/.test(txt)) deliveryExtra = "Trail off & hold breath.";
+    else if (/—|--/.test(txt)) deliveryExtra = "Crisp snap-pause at the dash.";
+    else if (wc >= 20) deliveryExtra = "Pick one mid-line breath spot.";
+    else if (wc <= 5) deliveryExtra = "Land cleanly, hold 1 beat.";
+
+    var isShift = prevEmo !== null && prevEmo !== emo;
+    prevEmo = emo;
+
+    return {
+      idx: i, text: txt, wc: wc,
+      start: start, end: end, pauseSec: pauseSec,
+      emo: emo, tone: tone, vol: vol, face: face,
+      extra: deliveryExtra, shift: isShift
+    };
+  });
+}
+
+var beats = [], beatIdx = 0, rehTimerId = null, rehStartMs = 0, spokenSet = {};
+
+function renderBeatOne() {
+  var b = beats[beatIdx];
+  if (!b) return;
+  $("beat-counter").textContent = "Line " + (beatIdx + 1) + " of " + beats.length + " · " + formatTime(b.start) + " → " + formatTime(b.end) + " · then pause " + b.pauseSec.toFixed(1) + "s";
+  $("beat-shift").hidden = !b.shift;
+
+  // Render words with live speech-match highlight
+  var words = b.text.split(/(\s+)/);
+  $("beat-line").innerHTML = words.map(function(tok) {
+    if (/^\s+$/.test(tok)) return tok;
+    var clean = tok.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return clean && spokenSet[clean] ? '<span class="spoken">' + esc(tok) + '</span>' : esc(tok);
+  }).join("");
+
+  $("beat-cues").innerHTML =
+    '<div class="cue-box"><div class="cue-k">Emotion</div><div class="cue-v">' + esc(b.emo) + '</div><div class="cue-sub">' + (b.shift ? "Turn from previous beat" : "Stay locked in this mood") + '</div></div>' +
+    '<div class="cue-box"><div class="cue-k">Tone &amp; Delivery</div><div class="cue-v">' + esc(b.tone) + '</div><div class="cue-sub">' + esc(b.vol) + (b.extra ? " · " + esc(b.extra) : "") + '</div></div>' +
+    '<div class="cue-box"><div class="cue-k">Facial Expression</div><div class="cue-v">' + esc(b.face) + '</div><div class="cue-sub">Pause ~' + b.pauseSec.toFixed(1) + 's before next line</div></div>';
+
+  $("beat-prev").disabled = beatIdx === 0;
+  $("beat-next").textContent = beatIdx === beats.length - 1 ? "Restart" : "Next line";
+}
+
+function renderCueSheetAll() {
+  $("reh-all-view").innerHTML = beats.map(function(b) {
+    return '<div class="cue-row">' +
+      '<div class="cue-row-head">' +
+        '<span class="beat-time">#' + (b.idx + 1) + ' · ' + formatTime(b.start) + ' → ' + formatTime(b.end) + ' (pause ' + b.pauseSec.toFixed(1) + 's)</span>' +
+        (b.shift ? '<span class="shift-badge">Shift →</span>' : '') +
+      '</div>' +
+      '<p class="cue-row-text">' + esc(b.text) + '</p>' +
+      '<div class="cue-row-tags">' +
+        '<span class="cue-pill"><strong>Emotion:</strong> ' + esc(b.emo) + '</span>' +
+        '<span class="cue-pill"><strong>Tone:</strong> ' + esc(b.tone) + '</span>' +
+        '<span class="cue-pill"><strong>Expression:</strong> ' + esc(b.face) + '</span>' +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+
+function stepBeat(dir) {
+  if (!beats.length) return;
+  if (dir > 0 && beatIdx >= beats.length - 1) beatIdx = 0;
+  else beatIdx = Math.max(0, Math.min(beats.length - 1, beatIdx + dir));
+  spokenSet = {};
+  renderBeatOne();
+}
+$("beat-prev").addEventListener("click", function() { stepBeat(-1); });
+$("beat-next").addEventListener("click", function() { stepBeat(1); });
+
+function setRehTab(mode) {
+  var isOne = mode === "one";
+  $("reh-tab-one").setAttribute("aria-pressed", isOne ? "true" : "false");
+  $("reh-tab-one").setAttribute("aria-selected", isOne ? "true" : "false");
+  $("reh-tab-all").setAttribute("aria-pressed", isOne ? "false" : "true");
+  $("reh-tab-all").setAttribute("aria-selected", isOne ? "false" : "true");
+  $("reh-one-view").hidden = !beats.length || !isOne;
+  $("reh-all-view").hidden = !beats.length || isOne;
+}
+$("reh-tab-one").addEventListener("click", function() { setRehTab("one"); });
+$("reh-tab-all").addEventListener("click", function() { setRehTab("all"); });
+
+function openRehearse() {
+  beats = computeBeats();
+  beatIdx = 0;
+  spokenSet = {};
+  $("reh-empty").hidden = beats.length > 0;
+  if (beats.length) {
+    renderBeatOne();
+    renderCueSheetAll();
+  }
+  setRehTab("one");
+  rehStartMs = Date.now();
+  clearInterval(rehTimerId);
+  rehTimerId = setInterval(function() {
+    if ($("modal-rehearse").hidden) { clearInterval(rehTimerId); return; }
+    var elapsed = Math.floor((Date.now() - rehStartMs) / 1000);
+    $("beat-timer").textContent = "Timer: " + formatTime(elapsed) + " · Keys: ← / → / Space";
+  }, 500);
+  openModal("modal-rehearse");
+}
+["mob-rehearse", "desk-rehearse", "write-rehearse", "polish-rehearse"].forEach(function(id) {
+  $(id).addEventListener("click", openRehearse);
+});
+
+/* ==========================================================================
+   8. AUDIO LISTENER (Offline Web Audio Meter + Optional Web Speech Tracker)
+   ========================================================================== */
+var micStream = null, audioCtx = null, analyser = null, rafId = null;
+var recognition = null, micRunning = false;
+var speechStartTs = 0, speechWordsCount = 0;
+var noiseSamples = [], noiseFloor = null;
+
+function stopMic() {
+  micRunning = false;
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  if (recognition) { try { recognition.stop(); } catch (e) {} recognition = null; }
+  if (micStream) { micStream.getTracks().forEach(function(t) { t.stop(); }); micStream = null; }
+  if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
+  analyser = null;
+  $("mic-toggle").innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:17px;height:17px" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg> Start listening';
+  $("mic-fill").style.width = "0%";
+  $("mic-state").textContent = "Idle";
+}
+
+function startMic() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $("mic-status").textContent = "Microphone API isn’t available in this browser (or this page isn’t on HTTPS / localhost).";
+    toast("Microphone unavailable here");
+    return;
+  }
+  $("mic-status").textContent = "Requesting microphone… (all sound stays on your device)";
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream) {
+    micStream = stream;
+    micRunning = true;
+    noiseSamples = [];
+    noiseFloor = null;
+    speechStartTs = Date.now();
+    speechWordsCount = 0;
+
+    var AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+    var src = audioCtx.createMediaStreamSource(stream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    src.connect(analyser);
+
+    $("mic-toggle").innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:17px;height:17px" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg> Stop listening';
+    $("mic-room").textContent = "Measuring…";
+
+    var buf = new Uint8Array(analyser.fftSize);
+    function tick() {
+      if (!micRunning || !analyser) return;
+      analyser.getByteTimeDomainData(buf);
+      var sum = 0;
+      for (var i = 0; i < buf.length; i++) {
+        var v = (buf[i] - 128) / 128;
+        sum += v * v;
+      }
+      var rms = Math.sqrt(sum / buf.length);
+      var db = rms > 0.0001 ? Math.max(-60, Math.round(20 * Math.log10(rms))) : -60;
+      var pct = Math.max(0, Math.min(100, ((db + 55) / 55) * 100));
+
+      var fill = $("mic-fill");
+      fill.style.width = pct + "%";
+      fill.className = "mic-meter-fill" + (db >= -3 ? " clip" : (db >= -10 ? " hot" : ""));
+      $("mic-db").textContent = db + " dB";
+
+      if (noiseSamples.length < 40) {
+        noiseSamples.push(db);
+        if (noiseSamples.length === 40) {
+          noiseSamples.sort(function(a, b) { return a - b; });
+          noiseFloor = noiseSamples[10];
+          $("mic-room").textContent = noiseFloor <= -42 ? "Quiet ✓" : (noiseFloor <= -32 ? "Moderate" : "Noisy — kill fans");
+        }
+      }
+      var threshold = noiseFloor !== null ? Math.max(-38, noiseFloor + 8) : -36;
+      $("mic-state").textContent = db >= -3 ? "Clipping!" : (db > threshold ? "Speaking" : "Paused");
+      rafId = requestAnimationFrame(tick);
+    }
+    rafId = requestAnimationFrame(tick);
+
+    // Optional Speech-to-Text Layer (Chrome / Edge / Safari)
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) {
+      try {
+        recognition = new SR();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = $("ocr-lang").value === "hin" ? "hi-IN" : ($("ocr-lang").value === "spa" ? "es-ES" : ($("ocr-lang").value === "fra" ? "fr-FR" : "en-US"));
+        $("mic-transcript").hidden = false;
+        $("mic-transcript").textContent = "Listening for your lines…";
+        $("mic-status").textContent = "Live mic meter + Speech tracker active. Aim peaks near the dark line (−12 dB).";
+        recognition.onresult = function(ev) {
+          var live = "", finalCount = 0;
+          for (var i = 0; i < ev.results.length; i++) {
+            var seg = ev.results[i][0].transcript;
+            live += seg + " ";
+            if (ev.results[i].isFinal) finalCount += seg.trim().split(/\s+/).filter(Boolean).length;
+          }
+          var cleanLive = live.trim();
+          $("mic-transcript").textContent = cleanLive.slice(-140);
+          var allWords = cleanLive.toLowerCase().match(/[a-z0-9]+/g) || [];
+          speechWordsCount = Math.max(finalCount, allWords.length);
+          var mins = Math.max(0.08, (Date.now() - speechStartTs) / 60000);
+          $("mic-wpm").textContent = Math.round(speechWordsCount / mins) + " wpm (goal " + getWpm() + ")";
+          var added = false;
+          allWords.slice(-24).forEach(function(w) {
+            if (!spokenSet[w]) { spokenSet[w] = true; added = true; }
+          });
+          if (added && beats.length && !$("reh-one-view").hidden) renderBeatOne();
+        };
+        recognition.onerror = function() {
+          $("mic-status").textContent = "Mic meter active (Speech tracker paused — may require online browser service).";
+        };
+        recognition.start();
+      } catch (e) {
+        $("mic-status").textContent = "Mic meter active. Speech tracker unavailable in this browser.";
+      }
+    } else {
+      $("mic-transcript").hidden = true;
+      $("mic-status").textContent = "Offline mic meter active. Live speech-to-text isn’t supported by this browser (try Chrome, Edge, or Safari).";
+    }
+  }).catch(function() {
+    $("mic-status").textContent = "Microphone access was blocked. Allow mic permission in your browser — on mobile, open Polish Pass over HTTPS.";
+    toast("Mic permission blocked");
+  });
+}
+
+$("mic-toggle").addEventListener("click", function() {
+  if (micRunning) stopMic(); else startMic();
+});
+
+/* ==========================================================================
+   9. OCR PAGE SCANNER (Tesseract.js CDN + Greyscale/Contrast Stretch + Bars)
+   ========================================================================== */
+var TJS = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js", tl = null;
+function loadT() {
+  if (window.Tesseract) return Promise.resolve();
+  if (!tl) tl = new Promise(function(ok, no) {
+    var s = document.createElement("script");
+    s.src = TJS;
+    s.onload = ok;
+    s.onerror = function() { tl = null; no(new Error("load")); };
+    document.head.appendChild(s);
+  });
+  return tl;
+}
+function prep(file) {
+  return new Promise(function(ok, no) {
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function() {
+      var sc = Math.min(1, 2400 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+      c.width = Math.round(im.width * sc);
+      c.height = Math.round(im.height * sc);
+      var x = c.getContext("2d");
+      x.drawImage(im, 0, 0, c.width, c.height);
+      var d = x.getImageData(0, 0, c.width, c.height), p = d.data, lo = 255, hi = 0, i, g;
+      for (i = 0; i < p.length; i += 4) {
+        g = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+        p[i] = p[i + 1] = p[i + 2] = g;
+        if (g < lo) lo = g;
+        if (g > hi) hi = g;
+      }
+      var r = Math.max(1, hi - lo);
+      for (i = 0; i < p.length; i += 4) {
+        g = (p[i] - lo) / r * 255;
+        p[i] = p[i + 1] = p[i + 2] = g;
+      }
+      x.putImageData(d, 0, 0);
+      URL.revokeObjectURL(url);
+      ok(c);
+    };
+    im.onerror = function() { URL.revokeObjectURL(url); no(new Error("img")); };
+    im.src = url;
+  });
+}
+
+async function scan(files) {
+  files = [].slice.call(files).filter(function(f) { return /^image\//.test(f.type); });
+  var panel = $("ocr-panel"), pagesEl = $("ocr-pages"), statusEl = $("ocr-status"), titleEl = $("ocr-title"), dismissBtn = $("ocr-dismiss");
+  panel.hidden = false;
+  dismissBtn.hidden = true;
+  if (!files.length) {
+    titleEl.textContent = "No image selected";
+    pagesEl.innerHTML = "";
+    statusEl.textContent = "Choose a JPG, PNG, or photo of your script page.";
+    dismissBtn.hidden = false;
+    return;
+  }
+
+  var lang = $("ocr-lang").value;
+  titleEl.textContent = "Scanning " + files.length + " page" + (files.length > 1 ? "s" : "") + "…";
+  pagesEl.innerHTML = files.map(function(f, idx) {
+    return '<div class="ocr-page">' +
+      '<div class="ocr-page-meta"><span>Page ' + (idx + 1) + ' (' + esc(f.name || "pasted image") + ')</span><span id="ocr-pct-' + idx + '">Waiting…</span></div>' +
+      '<div class="progress-track"><div class="progress-fill" id="ocr-bar-' + idx + '"></div></div>' +
+    '</div>';
+  }).join("");
+
+  try {
+    statusEl.textContent = "Loading the text reader (needs internet the first time)…";
+    await loadT();
+    var out = [];
+    for (var i = 0; i < files.length; i++) {
+      var bar = $("ocr-bar-" + i), pct = $("ocr-pct-" + i);
+      pct.textContent = "Preparing photo…";
+      var pre = await prep(files[i]);
+      var res = await Tesseract.recognize(pre, lang, {
+        logger: function(m) {
+          var v = Math.round((m.progress || 0) * 100);
+          if (m.status === "recognizing text") {
+            pct.textContent = v + "%";
+            bar.style.width = v + "%";
+            statusEl.textContent = "Reading page " + (i + 1) + " of " + files.length + "…";
+          } else {
+            pct.textContent = m.status;
+          }
+        }
+      });
+      bar.style.width = "100%";
+      pct.textContent = "Done ✓";
+      out.push(res.data.text.replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim());
+    }
+    var t = out.join("\n\n").trim();
+    if (!t) {
+      titleEl.textContent = "No text found";
+      statusEl.textContent = "Try a brighter, flatter photo taken straight on.";
+      dismissBtn.hidden = false;
+      return;
+    }
+    ed.value = (ed.value.trim() ? ed.value.replace(/\s+$/, "") + "\n\n" : "") + t;
+    update();
+    showView("write");
+    titleEl.textContent = "Added " + files.length + " page" + (files.length > 1 ? "s" : "");
+    statusEl.textContent = "Check the text against your paper copy, since handwriting is often misread.";
+    dismissBtn.hidden = false;
+    toast("Scanned " + files.length + " page" + (files.length > 1 ? "s" : ""));
+  } catch (e) {
+    titleEl.textContent = "Couldn’t read the image";
+    statusEl.textContent = "Check your internet connection (needed once to load the reader) and try again.";
+    dismissBtn.hidden = false;
+  }
+}
+
+$("ocr-dismiss").addEventListener("click", function() { $("ocr-panel").hidden = true; });
+$("btn-scan").addEventListener("click", function() { $("scan-in").click(); });
+$("scan-in").addEventListener("change", function() { scan(this.files); this.value = ""; });
+$("ocr-lang").addEventListener("change", function() { STORE.set("polishpass-lang", $("ocr-lang").value); });
+
+// Paste & drag-and-drop images onto script sheet
+var writeSheet = $("write-sheet");
+ed.addEventListener("paste", function(e) {
+  var f = [].filter.call(e.clipboardData && e.clipboardData.files || [], function(x) { return /^image\//.test(x.type); });
+  if (f.length) { e.preventDefault(); scan(f); }
+});
+writeSheet.addEventListener("dragover", function(e) { e.preventDefault(); writeSheet.classList.add("drop-active"); });
+writeSheet.addEventListener("dragleave", function(e) { if (!writeSheet.contains(e.relatedTarget)) writeSheet.classList.remove("drop-active"); });
+writeSheet.addEventListener("drop", function(e) {
+  writeSheet.classList.remove("drop-active");
+  if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); scan(e.dataTransfer.files); }
+});
+
+/* ==========================================================================
+   10. PAPER-FIRST PRINT MODE (@media print)
+   ========================================================================== */
+function printContent(html) {
+  $("print-root").innerHTML = html;
+  window.print();
+}
+$("btn-print-script").addEventListener("click", function() {
+  if (!ed.value.trim()) { toast("Write a script first to print"); return; }
+  var d = analyze(ed.value), sec = formatTime(Math.round(d.W / getWpm() * 60));
+  printContent(
+    '<div class="pr-head"><h1>Polish Pass — Script Draft</h1><p>' + d.W + ' words · ' + d.S + ' sentences · ~' + sec + ' speaking time</p></div>' +
+    '<div class="pr-script">' + esc(ed.value) + '</div>'
+  );
+});
+$("sl-print").addEventListener("click", function() {
+  var c = ctx(), groups = buildShots(c);
+  var body = groups.map(function(g) {
+    return '<div class="pr-group">' + esc(g.name) + '</div>' +
+      g.items.map(function(it) {
+        return '<div class="pr-shot"><span class="pr-box">' + (slTicks[it.id] ? "✓" : "") + '</span><div><strong>' + esc(it.title) + '</strong> (' + (it.prio === "must" ? "Must-have" : "Nice-to-have") + ')' + (it.tip ? '<br>' + esc(it.tip) : '') + '</div></div>';
+      }).join("");
+  }).join("");
+  printContent(
+    '<div class="pr-head"><h1>Polish Pass — Shot List</h1><p>' + esc(c.mood + ' · ' + c.place + ' · ' + c.time + ' · ' + (c.people === 3 ? '3+' : c.people) + ' person(s)' + (c.act ? ' · Acting solo' : '')) + '</p></div>' + body
+  );
+});
+$("reh-print").addEventListener("click", function() {
+  beats = computeBeats();
+  if (!beats.length) { toast("Write a script first to print cues"); return; }
+  var body = beats.map(function(b) {
+    return '<div class="pr-cue">' +
+      '<div class="pr-cue-meta">#' + (b.idx + 1) + ' · ' + formatTime(b.start) + ' → ' + formatTime(b.end) + ' (pause ' + b.pauseSec.toFixed(1) + 's)' + (b.shift ? ' · SHIFT' : '') + '</div>' +
+      '<div class="pr-cue-text">' + esc(b.text) + '</div>' +
+      '<div class="pr-cue-dir"><strong>Emotion:</strong> ' + esc(b.emo) + ' &nbsp;|&nbsp; <strong>Tone:</strong> ' + esc(b.tone) + ' &nbsp;|&nbsp; <strong>Expression:</strong> ' + esc(b.face) + '</div>' +
+    '</div>';
+  }).join("");
+  printContent('<div class="pr-head"><h1>Polish Pass — Performance Cue Sheet</h1><p>Rule-based timing, emotion, tone &amp; facial expression prompts · ' + getWpm() + ' wpm</p></div>' + body);
+});
+
+/* ==========================================================================
+   11. INITIALIZE
+   ========================================================================== */
+$("lim").value = STORE.get("polishpass-lim", "25");
+$("wpm").value = STORE.get("polishpass-wpm", "150");
+$("ocr-lang").value = STORE.get("polishpass-lang", "eng");
+var savedDraft = STORE.get("polishpass-draft", "");
+if (savedDraft) ed.value = savedDraft;
+syncSetupChips();
+update();
+</script>
+</body>
+</html>
